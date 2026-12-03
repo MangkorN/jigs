@@ -13,7 +13,15 @@
     const API_VERSION = 1;
     const SESSION_KEY = 'jigs.gitro-ui.session';
     const RECENT_KEY = 'jigs.gitro-ui.recent';
-    const RECENT_LIMIT = 6;
+    const RECENT_LIMIT = 20;
+    // Which sections are folded, per repository and request folder, so they stay that way across visits.
+    const FOLDS_KEY = 'jigs.gitro-ui.folds';
+    const FOLDS_LIMIT = 40;
+    const FOLD_DEFAULTS = { closed: false, requests: true, output: false };
+    // How far each server's requests and output were cleared, for the companion session it was done in.
+    const CLEARED_KEY = 'jigs.gitro-ui.cleared';
+    const TIME_KEY = 'jigs.gitro-ui.time';
+    const TIME_DEFAULTS = { date: false, time: true, seconds: true, ms: false, h24: true, utc: false };
     const REQUEST_LIMIT = 300;
     const SUGGESTION_LIMIT = 12;
     const LOG_LIMIT = 200;
@@ -31,15 +39,29 @@
         linux: ['~/Repos/MyProject', '~/Exchange/myproject'],
         demo: ['~/Repos/MyProject', '~/Exchange/myproject'],
     };
+    // The time format's options, in menu order. 'needs' names the options one depends on, and 'hint' shows its effect.
+    const TIME_OPTIONS = [
+        { key: 'date', label: 'Date', hint: 'YYYY-MM-DD' },
+        { key: 'time', label: 'Time', hint: 'HH:MM' },
+        { key: 'seconds', label: 'Seconds', hint: ':SS', needs: ['time'] },
+        { key: 'ms', label: 'Milliseconds', hint: '.mmm', needs: ['time', 'seconds'] },
+        { key: 'h24', label: '24-hour clock', hint: '13:00, not 1:00 PM', needs: ['time'] },
+        { key: 'utc', label: 'UTC', hint: 'instead of local time' },
+    ];
+    const GEAR_PATH = 'M20.02 9.52L22.84 10.14V13.86L20.02 14.48L19.43 15.92L20.98 18.35L18.35 20.98L15.92 19.43L14.48 20.02'
+        + 'L13.86 22.84H10.14L9.52 20.02L8.08 19.43L5.65 20.98L3.02 18.35L4.57 15.92L3.98 14.48L1.16 13.86V10.14L3.98 9.52'
+        + 'L4.57 8.08L3.02 5.65L5.65 3.02L8.08 4.57L9.52 3.98L10.14 1.16H13.86L14.48 3.98L15.92 4.57L18.35 3.02L20.98 5.65'
+        + 'L19.43 8.08ZM15.4 12A3.4 3.4 0 1 0 8.6 12A3.4 3.4 0 1 0 15.4 12Z';
 
     /* HELPERS ========================================================================================================== */
 
+    // Storage is named rather than passed, since reading window.localStorage itself throws where storage is off.
     function load(storage, key) {
-        try { return JSON.parse(storage.getItem(key)); } catch (_) { return null; }
+        try { return JSON.parse(window[storage].getItem(key)); } catch (_) { return null; }
     }
 
     function save(storage, key, value) {
-        try { storage.setItem(key, JSON.stringify(value)); } catch (_) { /* storage can be off; nothing depends on it */ }
+        try { window[storage].setItem(key, JSON.stringify(value)); } catch (_) { /* storage can be off; nothing depends on it */ }
     }
 
     function sleep(ms) {
@@ -50,9 +72,47 @@
         return String(number).padStart(2, '0');
     }
 
-    function formatTime(ms) {
+    /** A time in the parts 'format' turns on (TIME_OPTIONS), such as 2026-12-02 13:04:24.120 or 1:04 PM UTC. */
+    function formatStamp(ms, format) {
         const date = new Date(ms);
-        return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+        const utc = format.utc;
+        const hours = utc ? date.getUTCHours() : date.getHours();
+        const parts = [];
+        if (format.date) {
+            const year = utc ? date.getUTCFullYear() : date.getFullYear();
+            const month = (utc ? date.getUTCMonth() : date.getMonth()) + 1;
+            parts.push(`${year}-${pad(month)}-${pad(utc ? date.getUTCDate() : date.getDate())}`);
+        }
+        if (format.time) {
+            let time = `${format.h24 ? pad(hours) : hours % 12 || 12}:${pad(utc ? date.getUTCMinutes() : date.getMinutes())}`;
+            if (format.seconds) time += `:${pad(utc ? date.getUTCSeconds() : date.getSeconds())}`;
+            if (format.seconds && format.ms) {
+                time += `.${String(utc ? date.getUTCMilliseconds() : date.getMilliseconds()).padStart(3, '0')}`;
+            }
+            if (!format.h24) time += hours < 12 ? ' AM' : ' PM';
+            parts.push(time);
+        }
+        if (utc) parts.push('UTC');
+        return parts.join(' ');
+    }
+
+    /** A local time of day, such as 13:04:24. */
+    function clock(ms) {
+        return formatStamp(ms, { time: true, seconds: true, h24: true });
+    }
+
+    function gearIcon() {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        const path = document.createElementNS(ns, 'path');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('class', 'icon');
+        svg.setAttribute('aria-hidden', 'true');
+        path.setAttribute('fill-rule', 'evenodd');
+        path.setAttribute('fill', 'currentColor');
+        path.setAttribute('d', GEAR_PATH);
+        svg.append(path);
+        return svg;
     }
 
     function baseName(path) {
@@ -97,11 +157,11 @@
         const port = Number(fragment.get('port'));
         const token = fragment.get('token');
         if (port && token) {
-            save(sessionStorage, SESSION_KEY, { port, token });
+            save('sessionStorage', SESSION_KEY, { port, token });
             history.replaceState(null, '', location.pathname + location.search);
             return { port, token };
         }
-        return load(sessionStorage, SESSION_KEY);
+        return load('sessionStorage', SESSION_KEY);
     }
 
     /** Reads the session file by loading it as a script, which a page opened from a file may do, though it may not
@@ -197,7 +257,7 @@
             const recorded = data.answers[request];
             const name = own ? `ui-${Date.now()}` : `req-${Date.now()}${String(next).padStart(6, '0')}-${4100 + next}`;
             kept.set(name, recorded.response);
-            emit({ kind: 'request', clock: formatTime(Date.now()), name, request, exit: recorded.exit, own });
+            emit({ kind: 'request', clock: clock(Date.now()), name, request, exit: recorded.exit, own });
             return name;
         }
 
@@ -270,7 +330,7 @@
                 const name = `ui-${Date.now()}`;
                 timers.push(setTimeout(() => {
                     kept.set(name, data.answers[request].response);
-                    emit({ kind: 'request', clock: formatTime(Date.now()), name, request, exit: data.answers[request].exit, own: true });
+                    emit({ kind: 'request', clock: clock(Date.now()), name, request, exit: data.answers[request].exit, own: true });
                 }, 350));
                 return { name };
             },
@@ -302,10 +362,34 @@
         leaving: false,
         last: 0,
         servers: new Map(),
+        // Per server: the last event cleared from its requests and output on this page, by sequence number.
+        cleared: new Map(),
+        timeFormat: { ...TIME_DEFAULTS, ...load('localStorage', TIME_KEY) },
     };
 
     function newEntry(view) {
         return { view: { ...view }, requests: [], log: [] };
+    }
+
+    /** Takes the clear marks saved for this companion session, if they were saved in it. A new session numbers
+     *  its servers and events from the start, so older marks don't apply to it. */
+    function loadCleared(session) {
+        const saved = session ? load('localStorage', CLEARED_KEY) : null;
+        const marks = saved && saved.token === session.token && saved.servers ? Object.entries(saved.servers) : [];
+        state.cleared = new Map(marks.map(([id, seq]) => [Number(id), seq]));
+    }
+
+    function saveCleared() {
+        if (state.mode === 'live' && state.session) {
+            save('localStorage', CLEARED_KEY, { token: state.session.token, servers: Object.fromEntries(state.cleared) });
+        }
+    }
+
+    /** Hides a server's requests and output up to the latest event, without touching the server or its kept responses. */
+    function clearServer(id) {
+        state.cleared.set(id, state.last);
+        saveCleared();
+        render();
     }
 
     function clearServers() {
@@ -328,7 +412,7 @@
                 break;
             case 'log':
                 if (entry) {
-                    entry.log.push(event.text);
+                    entry.log.push({ seq: event.seq, text: event.text });
                     if (entry.log.length > LOG_LIMIT) entry.log.shift();
                 }
                 break;
@@ -340,6 +424,7 @@
                 break;
             case 'removed':
                 state.servers.delete(event.server);
+                if (state.cleared.delete(event.server)) saveCleared();
                 break;
         }
     }
@@ -369,6 +454,7 @@
         state.api = api;
         state.session = session;
         state.tried = { token: session.token, at: Date.now() };
+        loadCleared(session);
         if (!quiet) {
             state.mode = 'connecting';
             clearServers();
@@ -480,6 +566,7 @@
         state.api = api;
         state.session = null;
         state.mode = 'demo';
+        state.cleared = new Map();
         clearServers();
         api.status().then((info) => {
             if (generation !== state.generation) return;
@@ -554,7 +641,7 @@
 
     function renderLive() {
         const info = state.info;
-        const since = info.started ? formatTime(info.started).slice(0, 5) : null;
+        const since = info.started ? clock(info.started).slice(0, 5) : null;
         const runs = [`on ${PLATFORM_NAMES[info.platform] || info.platform}`];
         if (info.background !== undefined) runs.push(info.background ? 'in the background' : 'in a terminal');
         if (since) runs.push(`since ${since}`);
@@ -634,7 +721,7 @@
                 await state.api.quit();
                 // The session file still names it for a moment, and it mustn't be reconnected to meanwhile.
                 state.tried = { token: state.session.token, at: Date.now() };
-                save(sessionStorage, SESSION_KEY, null);
+                save('sessionStorage', SESSION_KEY, null);
                 goIdle('stopped');
             }
             catch (error) {
@@ -644,23 +731,42 @@
         } }, quitArmed ? `Stop gitro ui and ${count === 1 ? 'its server' : `its ${count} servers`}?` : 'Stop gitro ui');
     }
 
+    /* FOLDS ============================================================================================================ */
+
+    /** The fold state saved under 'key', over 'defaults'. */
+    function loadFold(key, defaults) {
+        const folds = load('localStorage', FOLDS_KEY);
+        return { ...defaults, ...(folds && folds[key]) };
+    }
+
+    /** Saves a fold state, keeping the FOLDS_LIMIT most recently changed. */
+    function saveFold(key, value) {
+        let folds = load('localStorage', FOLDS_KEY);
+        if (!folds || typeof folds !== 'object') folds = {};
+        delete folds[key];
+        folds[key] = value;
+        const keys = Object.keys(folds);
+        for (const old of keys.slice(0, Math.max(0, keys.length - FOLDS_LIMIT))) delete folds[old];
+        save('localStorage', FOLDS_KEY, folds);
+    }
+
     /* START FORM ======================================================================================================= */
 
     const form = document.getElementById('start-form');
     const startError = document.getElementById('start-error');
 
     function recentPairs() {
-        return load(localStorage, RECENT_KEY) || [];
+        return load('localStorage', RECENT_KEY) || [];
     }
 
     function remember(repo, dir) {
         const pairs = recentPairs().filter((pair) => pair.repo !== repo || pair.dir !== dir);
         pairs.unshift({ repo, dir });
-        save(localStorage, RECENT_KEY, pairs.slice(0, RECENT_LIMIT));
+        save('localStorage', RECENT_KEY, pairs.slice(0, RECENT_LIMIT));
     }
 
     function forget(target) {
-        save(localStorage, RECENT_KEY, recentPairs().filter((pair) => pair.repo !== target.repo || pair.dir !== target.dir));
+        save('localStorage', RECENT_KEY, recentPairs().filter((pair) => pair.repo !== target.repo || pair.dir !== target.dir));
     }
 
     /** A path without the separator a suggestion leaves at its end, except a root's: D:\ and / stay. */
@@ -727,6 +833,16 @@
     });
     for (const button of form.querySelectorAll('.browse')) button.addEventListener('click', () => browse(button));
 
+    // The recent pairs, built once and updated in place.
+    const recentSummary = el('summary');
+    const recentList = el('ul');
+    const recentFold = el('details', {}, recentSummary, recentList);
+    let recentShown = null;
+    recentFold.open = loadFold('recent', { open: true }).open;
+    recentFold.addEventListener('toggle', () => {
+        if (recentFold.open !== loadFold('recent', { open: true }).open) saveFold('recent', { open: recentFold.open });
+    });
+
     function renderStart() {
         const live = state.mode === 'live';
         const platform = live && state.info ? state.info.platform : 'demo';
@@ -747,16 +863,23 @@
             : state.mode === 'demo' ? "Starting servers needs gitro ui. The server below is the demo's recording."
             : 'Starting servers needs gitro ui running.';
 
+        // Shown whether or not gitro ui runs, so the pairs are always in view; starting one waits for it.
         const box = document.getElementById('recent');
-        const pairs = live ? recentPairs() : [];
+        const pairs = recentPairs();
+        const shown = JSON.stringify([live, pairs]);
+        if (shown === recentShown) return;
+        recentShown = shown;
         if (!pairs.length) {
             box.replaceChildren();
             return;
         }
-        box.replaceChildren(el('h3', {}, 'Recent'), el('ul', {}, pairs.map((pair) => el('li', {},
+        recentSummary.textContent = `Recent (${pairs.length})`;
+        recentList.replaceChildren(...pairs.map((pair) => el('li', {},
             el('div', { class: 'paths' }, pair.repo, el('br'), el('span', {}, 'requests in '), pair.dir),
-            el('button', { type: 'button', onclick: () => startServer(pair.repo, pair.dir) }, 'Start'),
-            el('button', { type: 'button', class: 'quiet', onclick: () => { forget(pair); render(); } }, 'Forget')))));
+            el('button', { type: 'button', disabled: !live, title: live ? null : 'Starting servers needs gitro ui running.',
+                onclick: () => startServer(pair.repo, pair.dir) }, 'Start'),
+            el('button', { type: 'button', class: 'quiet', onclick: () => { forget(pair); render(); } }, 'Forget'))));
+        if (!box.contains(recentFold)) box.replaceChildren(recentFold);
     }
 
     /* PATH SUGGESTIONS ================================================================================================= */
@@ -875,6 +998,92 @@
     suggestPaths(document.getElementById('repo'));
     suggestPaths(document.getElementById('dir'));
 
+    /* TIME FORMAT ====================================================================================================== */
+
+    /** The time format options, one menu shared by every server's Time button and shown under the one pressed.
+     *  A change applies to every request list at once and is kept for the next visit. Escape, a click elsewhere
+     *  or moving the focus out closes it. */
+    const timeMenu = (() => {
+        const boxes = new Map();
+        const fieldset = el('fieldset', {}, el('legend', {}, 'Show'), TIME_OPTIONS.map((option) => {
+            const box = el('input', { type: 'checkbox', onchange: () => change(option.key, box.checked) });
+            boxes.set(option.key, box);
+            return el('label', { class: `depth-${(option.needs || []).length}` },
+                box, el('span', {}, option.label), el('span', { class: 'hint' }, option.hint));
+        }));
+        const root = el('div', { class: 'time-menu', id: 'time-menu', role: 'dialog', 'aria-label': 'Time format',
+            tabindex: '-1' }, fieldset);
+        let opener = null;
+
+        /** Shows the current format. An option is off while one it needs is, and the last of Date and Time stays on. */
+        function sync() {
+            const format = state.timeFormat;
+            for (const option of TIME_OPTIONS) {
+                const box = boxes.get(option.key);
+                const last = (option.key === 'date' && !format.time) || (option.key === 'time' && !format.date);
+                const missing = TIME_OPTIONS.filter((other) => (option.needs || []).includes(other.key) && !format[other.key]);
+                box.checked = format[option.key];
+                box.disabled = missing.length > 0 || (last && box.checked);
+                box.parentElement.classList.toggle('off', box.disabled);
+                box.parentElement.title = missing.length ? `Needs ${missing[0].label}`
+                    : box.disabled ? 'Date or Time stays on' : '';
+            }
+        }
+
+        function change(key, value) {
+            state.timeFormat = { ...state.timeFormat, [key]: value };
+            save('localStorage', TIME_KEY, state.timeFormat);
+            sync();
+            render();
+        }
+
+        function open(button) {
+            if (opener) opener.setAttribute('aria-expanded', 'false');
+            opener = button;
+            button.setAttribute('aria-expanded', 'true');
+            sync();
+            button.after(root);
+            const first = [...boxes.values()].find((box) => !box.disabled);
+            if (first) first.focus();
+        }
+
+        function close(refocus) {
+            if (!opener) return;
+            const button = opener;
+            opener = null;
+            button.setAttribute('aria-expanded', 'false');
+            root.remove();
+            if (refocus) button.focus();
+        }
+
+        function toggle(button) {
+            if (opener === button) close(true);
+            else open(button);
+        }
+
+        /** Closes the menu once its button is out of view, as when its server was removed or its section folded. */
+        function check() {
+            if (opener && !opener.offsetParent) close(false);
+        }
+
+        root.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                close(true);
+            }
+        });
+        // Safari gives a clicked button no focus, so a focus move to nowhere is left to the click handler below.
+        root.addEventListener('focusout', (event) => {
+            const to = event.relatedTarget;
+            if (to && !root.contains(to) && to !== opener) close(false);
+        });
+        document.addEventListener('pointerdown', (event) => {
+            if (opener && !root.contains(event.target) && !opener.contains(event.target)) close(false);
+        });
+
+        return { toggle, check };
+    })();
+
     /* SERVERS ========================================================================================================== */
 
     // One panel per server, built once and updated in place, so typing and open answers survive new events.
@@ -905,6 +1114,10 @@
         }));
     }
 
+    function foldKey(view) {
+        return `${view.repo}\n${view.dir}`;
+    }
+
     function createPanel(id) {
         const open = new Set();
         const answers = new Map();
@@ -913,9 +1126,16 @@
         let shared = false;
         let shownState = null;
         let built = false;
+        // Which of the panel's sections are folded, taken from storage when the panel is first shown.
+        let fold = null;
 
-        const title = el('h3');
+        const foldButton = el('button', { type: 'button', class: 'fold', 'aria-expanded': 'true',
+            'aria-controls': `server-${id}-body` });
+        const title = el('h3', { id: `server-${id}` }, foldButton);
         const badge = el('span', { class: 'state' });
+        const count = el('span', { class: 'fold-count', hidden: true });
+        const clearButton = el('button', { type: 'button', class: 'quiet', onclick: () => clearServer(id),
+            title: 'Clear the requests and output shown here. The server and its kept responses stay as they are.' }, 'Clear');
         const actions = el('div', { class: 'actions' });
         const paths = el('dl', { class: 'server-paths' });
         const reason = el('p', { class: 'exit-reason' });
@@ -926,17 +1146,50 @@
             input, sendButton);
         const suggestions = SUGGESTED.map((text) => el('button', { type: 'button', onclick: () => sendRequest(text) }, text));
         const quick = el('div', { class: 'quick' }, el('span', {}, 'Try'), suggestions);
+        const timeButton = el('button', { type: 'button', class: 'time-format', title: 'Time format', 'aria-haspopup': 'dialog',
+            'aria-expanded': 'false', 'aria-controls': 'time-menu', onclick: () => timeMenu.toggle(timeButton) },
+            'Time', gearIcon());
         const rows = el('tbody');
         const table = el('table', { class: 'requests' },
-            el('thead', {}, el('tr', {}, el('th', {}, 'Time'), el('th', {}, 'Request'), el('th', {}, 'Exit'), el('th', { class: 'from' }, 'From'))),
+            el('thead', {}, el('tr', {}, el('th', { class: 'time' }, timeButton), el('th', {}, 'Request'), el('th', {}, 'Exit'),
+                el('th', { class: 'from' }, 'From'))),
             rows);
         const noRequests = el('p', { class: 'no-requests' });
+        const requestsSummary = el('summary');
+        const requestsFold = el('details', { class: 'server-requests' }, requestsSummary, table, noRequests);
         const outputSummary = el('summary');
         const outputText = el('pre');
         const output = el('details', { class: 'server-output' }, outputSummary, outputText);
+        const body = el('div', { class: 'server-body', id: `server-${id}-body` },
+            paths, reason, send, message, quick, requestsFold, output);
         const root = el('article', { class: 'server', 'aria-labelledby': `server-${id}` },
-            el('div', { class: 'server-head' }, title, badge, actions), paths, reason, send, message, quick, table, noRequests, output);
-        title.id = `server-${id}`;
+            el('div', { class: 'server-head' }, title, badge, count, actions), body);
+
+        /** Folds the panel down to its head, or opens it again. */
+        function setFolded(closed) {
+            body.hidden = closed;
+            foldButton.setAttribute('aria-expanded', String(!closed));
+            count.hidden = !closed;
+            timeMenu.check();
+        }
+
+        function keepFold(change) {
+            fold = { ...fold, ...change };
+            saveFold(foldKey(entry.view), fold);
+        }
+
+        foldButton.addEventListener('click', () => {
+            setFolded(!body.hidden);
+            keepFold({ closed: body.hidden });
+        });
+        // Setting a section open from storage fires 'toggle' too, which changes nothing, so it isn't saved again.
+        requestsFold.addEventListener('toggle', () => {
+            timeMenu.check();
+            if (fold && requestsFold.open !== fold.requests) keepFold({ requests: requestsFold.open });
+        });
+        output.addEventListener('toggle', () => {
+            if (fold && output.open !== fold.output) keepFold({ output: output.open });
+        });
 
         async function sendRequest(text) {
             message.textContent = '';
@@ -978,8 +1231,11 @@
             const fresh = built && !seen.has(event.name);
             seen.add(event.name);
             const isOpen = open.has(event.name);
+            const format = state.timeFormat;
+            // The full time shows on hover, whatever the column leaves out.
+            const full = formatStamp(event.time, { ...format, date: true, time: true, seconds: true, ms: true });
             const line = el('tr', { class: fresh ? 'new' : null },
-                el('td', { class: 'time' }, formatTime(event.time)),
+                el('td', { class: 'time', title: full }, formatStamp(event.time, format)),
                 el('td', {}, el('button', { type: 'button', class: 'request', 'aria-expanded': String(isOpen),
                     title: isOpen ? 'Hide the response' : 'Show the response', onclick: () => toggle(event.name) }, event.request)),
                 el('td', { class: event.exit ? 'exit failed' : 'exit' }, String(event.exit)),
@@ -1001,14 +1257,20 @@
             shared = sharedRepo;
             const view = entry.view;
             const running = view.state === 'running';
-            title.replaceChildren(baseName(view.repo),
+            if (!built) {
+                fold = loadFold(foldKey(view), FOLD_DEFAULTS);
+                setFolded(fold.closed);
+                requestsFold.open = fold.requests;
+                output.open = fold.output;
+            }
+            foldButton.replaceChildren(baseName(view.repo),
                 ...(shared ? [el('span', { class: 'title-folder' }, `requests in ${baseName(view.dir)}`)] : []));
             root.className = `server ${view.state}`;
             badge.className = `state ${view.state}`;
             badge.textContent = stateLabel(view);
             if (shownState !== view.state) {
                 shownState = view.state;
-                actions.replaceChildren(...(running
+                actions.replaceChildren(clearButton, ...(running
                     ? [el('button', { type: 'button', class: 'stop', onclick: () => act('stop') }, 'Stop'),
                         el('button', { type: 'button', onclick: () => act('restart') }, 'Restart')]
                     : [el('button', { type: 'button', onclick: () => act('restart') }, 'Start'),
@@ -1020,17 +1282,32 @@
             paths.replaceChildren(
                 el('dt', {}, 'Repository'), el('dd', {}, el('code', {}, view.repo)),
                 el('dt', {}, 'Request folder'), el('dd', {}, el('code', {}, view.dir)));
-            // An exited server's last words are usually why it exited, such as a folder another server answers in.
+            // An exited server's last words are usually why it exited, such as a folder another server answers in,
+            // so they show even after clearing.
             reason.hidden = !(view.state === 'exited' && entry.log.length);
-            reason.textContent = reason.hidden ? '' : entry.log[entry.log.length - 1];
-            rows.replaceChildren(...entry.requests.flatMap(row));
-            table.hidden = entry.requests.length === 0;
-            noRequests.hidden = entry.requests.length > 0;
-            noRequests.textContent = running
-                ? 'No requests yet. Send one above, or point a caller at the request folder.'
-                : 'No requests.';
-            outputSummary.textContent = `Server output (${entry.log.length} ${entry.log.length === 1 ? 'line' : 'lines'})`;
-            outputText.textContent = entry.log.join('\n');
+            reason.textContent = reason.hidden ? '' : entry.log[entry.log.length - 1].text;
+            const mark = state.cleared.get(id) || 0;
+            const requests = entry.requests.filter((event) => event.seq > mark);
+            const log = entry.log.filter((line) => line.seq > mark);
+            rows.replaceChildren(...requests.flatMap(row));
+            table.hidden = requests.length === 0;
+            noRequests.hidden = requests.length > 0;
+            if (mark && entry.requests.length) {
+                noRequests.textContent = running
+                    ? 'No requests since clearing. New ones show up here.'
+                    : 'No requests since clearing.';
+            }
+            else {
+                noRequests.textContent = running
+                    ? 'No requests yet. Send one above, or point a caller at the request folder.'
+                    : 'No requests.';
+            }
+            const counted = `${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`;
+            requestsSummary.textContent = `Requests (${requests.length})`;
+            count.textContent = counted;
+            outputSummary.textContent = `Server output (${log.length} ${log.length === 1 ? 'line' : 'lines'})`;
+            outputText.textContent = log.map((line) => line.text).join('\n');
+            clearButton.disabled = requests.length === 0 && log.length === 0;
             built = true;
         }
 
@@ -1045,6 +1322,7 @@
                 panels.delete(id);
             }
         }
+        timeMenu.check();
         const ids = [...state.servers.keys()].sort((a, b) => a - b);
         const perRepo = new Map();
         for (const entry of state.servers.values()) perRepo.set(entry.view.repo, (perRepo.get(entry.view.repo) || 0) + 1);
