@@ -60,7 +60,8 @@
             and runs nothing but gitro. On Windows it's a PowerShell script; on macOS and Linux it needs Python 3.</p>
         <p>While it runs, it writes its port and token to <code>.gitro-ui/session.js</code> in your clone.
             Opened from the clone, this page reads that file every two seconds, so it connects by itself.
-            The hosted page can't read your files, so <code>gitro ui -o hosted</code> opens it with a link that carries the token.</p>
+            The hosted page can't read your files, so <code>gitro ui -o hosted</code> opens it with a link that carries the token.
+            That tab keeps it until it's closed; for a new tab, or after gitro ui restarts, run the command again.</p>
         <p>Each server it starts runs <code>gitro serve -k</code>, which keeps a copy of every response for an hour,
             so this page can show what a caller asked and got back, even after the caller has deleted the response.</p>
         <p>Stopping the companion, with <code>gitro ui stop</code> or the button above, stops every server it started.

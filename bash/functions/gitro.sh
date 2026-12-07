@@ -9,7 +9,8 @@
 #   gitro serve /d/Repos/MyProject /d/Exchange/myproject     answer requests dropped into that folder
 #   gitro serve -k /d/Repos/MyProject /d/Exchange/myproject  same, keeping a copy of each response
 #   gitro list /d/Exchange                                   servers answering in the folders under /d/Exchange
-#   gitro ui                                                 browser page for running servers
+#   gitro ui                                                 browser page for running servers, from this clone
+#   gitro ui -o hosted                                       the same page, from the hosted site
 #   bash gitro.sh status                                     as a script, without loading it first
 
 # The jigs folder, found when this file is loaded, since a relative path to it stops working once the shell changes folder.
@@ -445,7 +446,7 @@ _gitro_help()
         '') _gitro_help_menu ;;
         serve) _gitro_help_serve ;;
         list) _gitro_help_list ;;
-        ui) _gitro_ui -h ;;
+        ui) _gitro_help_ui ;;
         *) _gitro_help_command "$1" ;;
     esac
 }
@@ -467,7 +468,9 @@ Run read-only git commands from a fixed menu, in the current repository or
 the one -C names. Each command accepts only the options on its allow-list,
 writes nothing to the repository, not even the index, and keeps git from
 starting a pager, external diff, textconv converter, fsmonitor hook or
-signature check.
+signature check. 'gitro serve' answers the same commands for programs that
+can't reach the repository, such as an AI agent in a sandbox, through files
+in a folder they can reach.
 EOF
     for entry in "${_GITRO_MENU[@]}"; do
         if [[ $entry == '#'* ]]; then
@@ -480,17 +483,24 @@ EOF
     cat <<'EOF'
 
 serving
-   serve          Answer gitro requests from other processes through a folder
+   serve          Answer requests from other programs through a folder
    list           List the servers answering in a folder
-   ui             Start the browser UI for running servers
+   ui             Open a browser page that starts and watches servers
 
-examples
-   gitro status --short --branch
-   gitro diff --cached --stat -- src
-   gitro -C /d/Repos/MyProject log --oneline -10 > /d/Temp/log.txt
+quick start
+   gitro status --short --branch      this repository's state
+   gitro diff --cached --stat         what's staged
+   gitro -C <repo> log --oneline -10  another repository's last 10 commits
+   gitro serve -k <repo> <dir>        serve <repo> to programs that can reach
+                                      <dir>, from this terminal, until Ctrl+C
+   gitro ui                           start and watch servers from a browser
+                                      page, opened from this clone
+   gitro ui -o hosted                 the same page, from the hosted jigs site
+   gitro ui stop                      stop that page's servers and companion
 
-'gitro help <command>' lists a command's allowed options, and 'gitro help serve'
-describes the request-file protocol.
+See 'gitro help <command>' for a command's allowed options, 'gitro help serve'
+for serving and the request protocol, and 'gitro help ui' for the browser page,
+including how its local and hosted copies differ.
 EOF
 }
 
@@ -538,12 +548,23 @@ _gitro_help_serve()
 usage: gitro serve [-i <seconds>] [-k] [-n <name>] <repo> <dir>
 
 Answer gitro requests for <repo> that appear in <dir>, until stopped with
-Ctrl+C. Any process that can write to <dir> can inspect the repository this
-way, without access to the repository itself.
+Ctrl+C. A program that can write to <dir>, such as an AI agent in a sandbox
+or a tool in a VM or container, can then inspect the repository without any
+access to it. gitro creates <dir> if it doesn't exist. Keep it outside the
+repository, since a caller needs only this folder. Windows paths, such as
+D:\Repos\MyProject, work as well.
 
-   -i <seconds>   how often to look for requests (default: 0.5)
-   -k             keep a copy of each response in <dir>/kept/ for an hour
+   -k             keep a copy of each response in <dir>/kept/ for an hour, to
+                  see what a caller got after it removed the response
    -n <name>      name in gitro-server.json (default: the repository's folder)
+   -i <seconds>   how often to look for requests (default: 0.5)
+
+A server answers for one repository, and a folder has one server at a time,
+so to serve several repositories, start one server for each, each with its
+own folder. The server's terminal logs one line per request and reads no
+input; run your own gitro commands in another terminal. To start and stop
+servers from a browser page instead, and see each request with its response,
+use 'gitro ui' (see 'gitro help ui').
 
 protocol
    1. Write the request, one argument per line with the command first, under a
@@ -560,16 +581,94 @@ presence file
    repo, dir, host, system, pid, started, and seen, the Unix time of its last
    refresh, every 10 seconds. A file not refreshed for a minute, or whose
    process is gone on this machine, belongs to a server that stopped without
-   removing it. A folder has one server at a time; 'gitro list' shows the
-   servers under a folder.
+   removing it, and the next server in that folder replaces it. 'gitro list'
+   shows the servers under a folder.
 
-The server's terminal logs one line per request and reads no input.
+connecting a caller
+   Tell the caller the folder's path as it sees it: D:\Exchange\myproject can
+   be /mnt/d/Exchange/myproject in WSL, or wherever a container mounts it. It
+   can learn the rest from the folder: gitro-server.json names the repository,
+   and a 'help serve' request answers with this text. A stopped server answers
+   nothing, so a caller should give up after a while and say so.
 
-example
-   gitro serve /d/Repos/MyProject /d/Exchange/myproject
+examples
+   gitro serve -k /d/Repos/MyProject /d/Exchange/myproject
+   gitro serve -n backend /d/Repos/MyProject /d/Exchange/backend
+   gitro list /d/Exchange
+
+   A request by hand, from another terminal:
    printf '%s\n' status --short > /d/Exchange/myproject/t1.tmp
    mv /d/Exchange/myproject/t1.tmp /d/Exchange/myproject/t1.req
    sleep 1; cat /d/Exchange/myproject/t1.out
+
+   From PowerShell or a scheduled task, without loading jigs into a shell:
+   bash /d/Repos/jigs/bash/functions/gitro.sh serve <repo> <dir>
+EOF
+}
+
+_gitro_help_ui()
+{
+    cat <<'EOF'
+usage: gitro ui [start] [-o <page>] [-p <port>] [-s <url>] [-f]
+   or: gitro ui stop
+   or: gitro ui status
+
+Open the Run page, a browser page for starting, watching and stopping gitro
+servers. A companion process, started in the background, does the work on
+this machine: the page asks it on 127.0.0.1, and it runs each server as
+'gitro serve -k', so the page can show every request with its response. The
+terminal can be closed afterwards, and running 'gitro ui' again finds the
+running companion and opens the page again.
+
+   start          start the companion, or find the running one, and open the
+                  page (the default)
+   stop           stop the companion and every server it started
+   status         show whether the companion runs, and its servers
+
+   -o <page>      which page to open: local (the default), hosted or none, as
+                  described under 'pages'
+   -p <port>      port for the companion (default: 47210)
+   -s <url>       the hosted site, the only website the companion answers
+                  (default: the GitHub Pages site of this clone's origin
+                  remote, such as https://mangkorn.github.io/jigs/; '' for
+                  none)
+   -f             run the companion in this terminal instead, showing its log,
+                  until Ctrl+C
+
+-p and -s apply to a companion being started; a running one keeps its own.
+
+pages
+   local    site/run/index.html in this clone, opened from disk. It finds the
+            companion by reading .gitro-ui/session.js every two seconds, so it
+            connects by itself, in any tab, again after the companion
+            restarts, and with no network. The usual choice.
+   hosted   the same page on the hosted site, such as
+            https://mangkorn.github.io/jigs/run/. A website can't read your
+            files, so gitro ui opens it with the companion's port and token in
+            the link, after the '#', which browsers don't send to the site.
+            The tab keeps them until it's closed: for a new tab, or after the
+            companion restarts, open the page with 'gitro ui -o hosted' again.
+            The browser may ask once whether the site may access apps and
+            services on this device, which it needs to reach the companion.
+            Useful where the browser blocks pages opened from disk.
+   none     no page: start the companion only, and open one later with
+            'gitro ui' or 'gitro ui -o hosted'.
+
+security
+   The companion listens on 127.0.0.1 only, answers only calls that carry its
+   token, from the local page or the hosted site, and runs nothing but gitro.
+   It's powershell/gitro-ui.ps1 on Windows, and python/gitro-ui.py (Python
+   3.8 or newer) on macOS and Linux. Its session file and log are in
+   .gitro-ui/ in this clone, which git ignores.
+
+examples
+   gitro ui                   start it and open the page from this clone
+   gitro ui -o hosted         open the page on the hosted site instead
+   gitro ui -o none           start it without opening a page
+   gitro ui -p 47300          start it on another port, if 47210 is taken
+   gitro ui status            whether it runs, and its servers
+   gitro ui stop              stop it and every server it started
+   gitro ui -f                run it in this terminal, to watch its log
 EOF
 }
 
@@ -578,8 +677,14 @@ _gitro_help_list()
     cat <<'EOF'
 usage: gitro list [<root>]
 
-List the gitro servers answering in <root> (default: .) and the folders directly
-under it, from their gitro-server.json files, marking each live or stale.
+List the gitro servers answering in <root> (default: .) and the folders
+directly under it, from their gitro-server.json files: each server's name,
+whether it's live or stale, its repository and its folder. A stale file was
+left by a server that stopped without removing it; the next server started in
+that folder replaces it.
+
+example
+   gitro list /d/Exchange
 EOF
 }
 
@@ -836,34 +941,7 @@ _gitro_ui()
             p) port=$OPTARG ;;
             o) open=$OPTARG ;;
             s) site=$OPTARG; site_given=1 ;;
-            h)
-                cat <<'EOF'
-usage: gitro ui [start] [-f] [-p <port>] [-o <page>] [-s <url>]
-   or: gitro ui stop
-   or: gitro ui status
-
-Start a companion process on 127.0.0.1 for the jigs site's Run page, where
-gitro servers are started, watched and stopped, and open that page. The
-companion runs in the background, so the terminal can be closed.
-
-   start       start the companion, or find the running one, and open the page
-               (the default)
-   stop        stop the companion and every server it started
-   status      show whether the companion is running, and its servers
-
-   -f          run in this terminal instead; Ctrl+C stops it
-   -p <port>   port to listen on (default: 47210)
-   -o <page>   page to open: local (site/run/index.html in this clone, the
-               default), hosted or none
-   -s <url>    hosted site allowed to use the companion (default: the GitHub
-               Pages address of this clone's origin remote; '' allows none)
-
-The companion is powershell/gitro-ui.ps1 on Windows, and python/gitro-ui.py
-(Python 3.8 or newer) elsewhere. Its session file and log are in .gitro-ui/
-in this clone.
-EOF
-                return 0
-                ;;
+            h) _gitro_help_ui; return 0 ;;
             :) echo "gitro ui: -$OPTARG needs a value" >&2; return 2 ;;
             *) echo "gitro ui: unknown option '-$OPTARG'. See 'gitro ui -h'." >&2; return 2 ;;
         esac

@@ -617,7 +617,7 @@ function Open-Page($Session) {
         }
         'hosted' {
             if (-not $Session.site) {
-                Write-Line '  There is no hosted site to open. Pass -SiteUrl.'
+                Write-Line '  There is no hosted site to open, since gitro ui was started without one. Restart it with one: gitro ui stop, then gitro ui -s <url> -o hosted.'
                 return
             }
             # The token travels in the fragment, which browsers never send to a server, and the page removes it.

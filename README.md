@@ -42,7 +42,9 @@ echo 'source /d/Repos/jigs/bash/bashrc' >> ~/.bashrc
 
 If `~/.bashrc` already defines any of the same functions or aliases, remove those copies. Otherwise whichever definition comes last wins.
 
-New terminals pick everything up. For an already open terminal, run `source ~/.bashrc`. To confirm the functions loaded (optional): `type csbundle csapply gdm`.
+New terminals pick everything up. For an already open terminal, run `source ~/.bashrc`. To confirm the functions loaded (optional): `type csbundle csapply gdm gitro`.
+
+Each bash tool prints its usage with `-h`. `gitro` with no arguments lists its commands, with a quick start for serving a repository and opening its browser page.
 
 New tools go in `bash/functions/` as `*.sh` files and are picked up the same way. They must use LF line endings, since bash fails on CRLF.
 

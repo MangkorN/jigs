@@ -3,28 +3,29 @@
 Runs read-only git commands from a fixed menu. `gitro serve` answers them through a shared folder, so a program without access to the repository, such as an AI agent in a sandbox, can still inspect it.
 
 ```bash
-gitro [-C <repo>] <command> [<flag>...] [<arg>...] [-- <path>...]
+gitro [-C <repo>] <command> [<options>] [<args>] [-- <path>...]
 gitro serve [-i <seconds>] [-k] [-n <name>] <repo> <dir>
 gitro list [<root>]
-gitro ui [start | stop | status] [<option>...]
-gitro help [<command> | serve]
+gitro ui [start | stop | status] [<options>]
+gitro help [<command> | serve | list | ui]
 ```
 
-The menu covers status, diffs, history, blame, search, branches, tags, refs, stashes and more. `gitro` with no arguments lists it, and `gitro help <command>` shows a command's usage and allowed flags.
+The menu covers status, diffs, history, blame, search, branches, tags, refs, stashes and more. `gitro` with no arguments lists it with a quick start, and `gitro help <command>` shows a command's usage and allowed options. `gitro help serve` and `gitro help ui` cover serving and the browser page.
 
-Each command maps to one git subcommand and accepts only the flags on its allow-list, so it can't change the repository, read files outside it or start another program:
+## Quick start
 
-- Flags that write files, run external programs or reach outside the repository (`--output`, `--ext-diff`, `--no-index`, `grep -f`, `blame --contents`, ...) are on no list. Write actions such as `branch -d` can't be expressed either, and `branch` and `tag` always run with `--list`.
-- Arguments before `--` can't start with `-`, so they can't pass options. Everything after `--` is a path.
-- `diff` refuses names outside the working tree, before or after `--`. Given two names and one of them outside, `git diff` would compare the files on disk instead, as if given `--no-index`.
-- git starts no pager, external diff, textconv converter, file-watcher hook (`core.fsmonitor`) or signature check, even if the repository's config sets one. `--format` and `--pretty` refuse signature placeholders (`%G?`, ...), which start gpg, and `range-diff` is refused while a textconv converter is configured, since it runs it despite `--no-textconv`.
-- The repository's clean filters, such as Git LFS's, still run, since git needs them to read working-tree files.
-- Commands run against a temporary copy of the index, since `git status` and `git diff` otherwise refresh it and write it back.
-- `remote` hides any credentials embedded in remote URLs.
+```bash
+gitro status --short --branch                             # this repository's state
+gitro -C /d/Repos/MyProject log --oneline -10             # another repository's history
+gitro serve -k /d/Repos/MyProject /d/Exchange/myproject   # serve it through that folder
+gitro ui                                                  # the Run page, from this clone
+gitro ui -o hosted                                        # the Run page, from the jigs site
+gitro ui stop                                             # stop the page's companion and servers
+```
 
-`tests/gitro-test.sh` checks these against a repository set up to start a program wherever git would.
+## Running commands
 
-Flags that take a value are written as one argument (`-n5`, `--format=%h %s`). A cluster of single-letter flags works when each letter is allowed on its own (`shortlog -sn`).
+Paths go after `--`, and options that take a value are written as one argument (`-n5`, `--format=%h %s`). A cluster of single-letter options works when each letter is allowed on its own (`shortlog -sn`).
 
 Output goes to the terminal, so it can be redirected or piped like any command's:
 
@@ -44,9 +45,23 @@ toclip gitro diff --cached --stat                                              #
 & 'C:\Program Files\Git\bin\bash.exe' D:\Repos\jigs\bash\functions\gitro.sh -C D:\Repos\MyProject status
 ```
 
+## How it stays read-only
+
+Each command maps to one git subcommand and accepts only the options on its allow-list, so it can't change the repository, read files outside it or start another program:
+
+- Options that write files, run external programs or reach outside the repository (`--output`, `--ext-diff`, `--no-index`, `grep -f`, `blame --contents`, ...) are on no list. Write actions such as `branch -d` can't be expressed either, and `branch` and `tag` always run with `--list`.
+- Arguments before `--` can't start with `-`, so they can't pass options. Everything after `--` is a path.
+- `diff` refuses names outside the working tree, before or after `--`. Given two names and one of them outside, `git diff` would compare the files on disk instead, as if given `--no-index`.
+- git starts no pager, external diff, textconv converter, file-watcher hook (`core.fsmonitor`) or signature check, even if the repository's config sets one. `--format` and `--pretty` refuse signature placeholders (`%G?`, ...), which start gpg, and `range-diff` is refused while a textconv converter is configured, since it runs it despite `--no-textconv`.
+- The repository's clean filters, such as Git LFS's, still run, since git needs them to read working-tree files.
+- Commands run against a temporary copy of the index, since `git status` and `git diff` otherwise refresh it and write it back.
+- `remote` hides any credentials embedded in remote URLs.
+
+`tests/gitro-test.sh` checks these against a repository set up to start a program wherever git would.
+
 ## Serving other processes
 
-`gitro serve` lets another process inspect a repository with no access to it, such as a tool in a VM or container that can only reach a shared folder. It watches `<dir>` and answers each request that appears there, until stopped with Ctrl+C:
+`gitro serve` lets another process inspect a repository with no access to it, such as a tool in a VM or container that can only reach a shared folder. It watches `<dir>`, creating it if needed, and answers each request that appears there, until stopped with Ctrl+C:
 
 1. The caller writes a request with one argument per line, the command first, under a temporary name, then renames it to `<name>.req`.
 2. gitro runs it and writes `<name>.out`: a `# gitro exit=<code>: <request>` line, followed by the command's output and errors.
@@ -177,9 +192,10 @@ function Invoke-Gitro([string]$Folder, [string[]]$Arguments) {
 
 ```bash
 gitro ui                  # starts the companion in the background and opens the Run page from this clone
-gitro ui -o hosted        # opens the hosted copy of the site instead
+gitro ui -o hosted        # opens the Run page on the jigs site instead
+gitro ui -o none          # starts the companion without opening a page
 gitro ui -p 47300         # listens on another port (47210 by default)
-gitro ui -f               # runs in this terminal instead, where Ctrl+C stops it
+gitro ui -f               # runs in this terminal instead, showing its log, where Ctrl+C stops it
 gitro ui status           # whether it runs, and its servers
 gitro ui stop             # stops it and every server it started
 ```
@@ -192,8 +208,15 @@ gitro ui stop             # stops it and every server it started
 
 Stopping the companion, from the page or with `gitro ui stop`, stops every server it started.
 
-The page works without the companion: it then says gitro ui isn't running and offers a demo built from real gitro answers. While the companion runs, it writes its port and a random token to `.gitro-ui/session.js` in the clone, which ignores itself in git. The page reads that file every two seconds, so it connects by itself when the companion starts and notices when it stops. The companion's log is in the same folder.
+The page works without the companion: it then says gitro ui isn't running and offers a demo built from real gitro answers.
 
-The companion listens on 127.0.0.1 only, and answers only calls that carry its token, from pages opened from a file or from the hosted site. The hosted page can't read your files, so `gitro ui -o hosted` opens it with the token in the link; reaching your machine from there also needs the browser's one-time permission to access apps and services on your device. `gitro ui -h` lists the options.
+### Local or hosted page
+
+- **Local** (`gitro ui`, the default): `site/run/index.html` in your clone, opened from disk. While the companion runs, it writes its port and a random token to `.gitro-ui/session.js` in the clone, which ignores itself in git. The page reads that file every two seconds, so it connects by itself, in any tab, again after the companion restarts, and with no network. The usual choice.
+- **Hosted** (`gitro ui -o hosted`): the same page on the jigs site. A website can't read your files, so `gitro ui` opens it with the companion's port and token in the link, after the `#`, which browsers don't send to the site. The tab keeps them until it's closed: for a new tab, or after the companion restarts, open the page with `gitro ui -o hosted` again. The browser may ask once whether the site may access apps and services on your device, which it needs to reach the companion. Useful where the browser blocks pages opened from disk.
+
+The hosted site is the GitHub Pages site of the clone's `origin` remote, such as `https://mangkorn.github.io/jigs/`. `-s <url>` names another, and `-s ''` allows none. `-s` and `-p` apply to a companion being started; a running one keeps its own.
+
+The companion listens on 127.0.0.1 only, answers only calls that carry its token, from the local page or the hosted site, and runs nothing but gitro. Its log is in `.gitro-ui/` too. `gitro help ui` covers all of this in the terminal.
 
 To check a companion end to end, start `gitro ui` and run `python tests/gitro-ui-test.py`, which finds it through the session file. On macOS and Linux, `python3 tests/gitro-ui-test.py --launch` also tests starting and stopping it.

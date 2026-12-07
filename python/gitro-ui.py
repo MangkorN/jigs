@@ -719,7 +719,8 @@ def open_page(choice, session):
         say('  page: ' + url)
     elif choice == 'hosted':
         if not session.get('site'):
-            return say('  There is no hosted site to open. Pass --site-url.')
+            return say("  There is no hosted site to open, since gitro ui was started without one. "
+                       "Restart it with one: gitro ui stop, then gitro ui -s <url> -o hosted.")
         # The token travels in the fragment, which browsers never send to a server, and the page removes it.
         say("  page: %srun/ (opened with this session's token)" % session['site'])
         url = '%srun/#port=%d&token=%s' % (session['site'], session['port'], session['token'])
