@@ -412,7 +412,7 @@
                 break;
             case 'log':
                 if (entry) {
-                    entry.log.push({ seq: event.seq, text: event.text });
+                    entry.log.push({ seq: event.seq, time: event.time, text: event.text });
                     if (entry.log.length > LOG_LIMIT) entry.log.shift();
                 }
                 break;
@@ -1084,6 +1084,20 @@
         return { toggle, check };
     })();
 
+    /** A Time heading that opens the time format options. Every list of events with times has one. */
+    function timeFormatButton() {
+        const button = el('button', { type: 'button', class: 'time-format', title: 'Time format', 'aria-haspopup': 'dialog',
+            'aria-expanded': 'false', 'aria-controls': 'time-menu', onclick: () => timeMenu.toggle(button) }, 'Time', gearIcon());
+        return button;
+    }
+
+    /** An event's time in the chosen format, and in full for its tooltip, whatever the format leaves out. */
+    function stamp(ms) {
+        const format = state.timeFormat;
+        const full = { ...format, date: true, time: true, seconds: true, ms: true };
+        return { text: formatStamp(ms, format), full: formatStamp(ms, full) };
+    }
+
     /* SERVERS ========================================================================================================== */
 
     // One panel per server, built once and updated in place, so typing and open answers survive new events.
@@ -1146,20 +1160,18 @@
             input, sendButton);
         const suggestions = SUGGESTED.map((text) => el('button', { type: 'button', onclick: () => sendRequest(text) }, text));
         const quick = el('div', { class: 'quick' }, el('span', {}, 'Try'), suggestions);
-        const timeButton = el('button', { type: 'button', class: 'time-format', title: 'Time format', 'aria-haspopup': 'dialog',
-            'aria-expanded': 'false', 'aria-controls': 'time-menu', onclick: () => timeMenu.toggle(timeButton) },
-            'Time', gearIcon());
         const rows = el('tbody');
         const table = el('table', { class: 'requests' },
-            el('thead', {}, el('tr', {}, el('th', { class: 'time' }, timeButton), el('th', {}, 'Request'), el('th', {}, 'Exit'),
-                el('th', { class: 'from' }, 'From'))),
+            el('thead', {}, el('tr', {}, el('th', { class: 'time' }, timeFormatButton()), el('th', {}, 'Request'),
+                el('th', {}, 'Exit'), el('th', { class: 'from' }, 'From'))),
             rows);
         const noRequests = el('p', { class: 'no-requests' });
         const requestsSummary = el('summary');
         const requestsFold = el('details', { class: 'server-requests' }, requestsSummary, table, noRequests);
         const outputSummary = el('summary');
+        const outputHead = el('div', { class: 'output-head' }, timeFormatButton());
         const outputText = el('pre');
-        const output = el('details', { class: 'server-output' }, outputSummary, outputText);
+        const output = el('details', { class: 'server-output' }, outputSummary, outputHead, outputText);
         const body = el('div', { class: 'server-body', id: `server-${id}-body` },
             paths, reason, send, message, quick, requestsFold, output);
         const root = el('article', { class: 'server', 'aria-labelledby': `server-${id}` },
@@ -1188,6 +1200,7 @@
             if (fold && requestsFold.open !== fold.requests) keepFold({ requests: requestsFold.open });
         });
         output.addEventListener('toggle', () => {
+            timeMenu.check();
             if (fold && output.open !== fold.output) keepFold({ output: output.open });
         });
 
@@ -1231,11 +1244,9 @@
             const fresh = built && !seen.has(event.name);
             seen.add(event.name);
             const isOpen = open.has(event.name);
-            const format = state.timeFormat;
-            // The full time shows on hover, whatever the column leaves out.
-            const full = formatStamp(event.time, { ...format, date: true, time: true, seconds: true, ms: true });
+            const time = stamp(event.time);
             const line = el('tr', { class: fresh ? 'new' : null },
-                el('td', { class: 'time', title: full }, formatStamp(event.time, format)),
+                el('td', { class: 'time', title: time.full }, time.text),
                 el('td', {}, el('button', { type: 'button', class: 'request', 'aria-expanded': String(isOpen),
                     title: isOpen ? 'Hide the response' : 'Show the response', onclick: () => toggle(event.name) }, event.request)),
                 el('td', { class: event.exit ? 'exit failed' : 'exit' }, String(event.exit)),
@@ -1306,7 +1317,15 @@
             requestsSummary.textContent = `Requests (${requests.length})`;
             count.textContent = counted;
             outputSummary.textContent = `Server output (${log.length} ${log.length === 1 ? 'line' : 'lines'})`;
-            outputText.textContent = log.map((line) => line.text).join('\n');
+            // Each line starts with its time, padded to the widest so the text lines up, as in a log file.
+            const times = log.map((line) => stamp(line.time));
+            const width = Math.max(0, ...times.map((time) => time.text.length));
+            outputText.replaceChildren(...log.flatMap((line, i) => [
+                ...(i ? ['\n'] : []),
+                el('span', { class: 'time', title: times[i].full }, times[i].text.padEnd(width)),
+                `  ${line.text}`,
+            ]));
+            outputHead.hidden = log.length === 0;
             clearButton.disabled = requests.length === 0 && log.length === 0;
             built = true;
         }
