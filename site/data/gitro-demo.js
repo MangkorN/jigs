@@ -11,34 +11,34 @@ window.JIGS_GITRO_DEMO = {
   "show --stat --oneline HEAD",
   "diff --stat",
   "grep -n -i sugar",
-  "branch -d vegan-pancakes",
+  "branch -d blue-rare",
   "diff --output=notes.txt",
   "diff ../../.ssh/id_ed25519 README.md"
  ],
  "answers": {
   "status --short --branch": {
    "exit": 0,
-   "response": "# gitro exit=0: status --short --branch\n## main...origin/main [ahead 1]\n M pancakes.md\nM  shopping-list.md\n?? lasagna.md\n"
+   "response": "# gitro exit=0: status --short --branch\n## main...origin/main [ahead 1]\nM  shopping-list.md\n M steak.md\n?? lasagna.md\n"
   },
   "log --oneline -8": {
    "exit": 0,
-   "response": "# gitro exit=0: log --oneline -8\nae17906 Add a weekend shopping list\na75d47a Use oat milk in the pancakes\ncd48b34 Add pancakes\nbf97fd8 Halve the sugar in the cookies\n9e79c42 Lower the banana bread's oven temperature, at the smoke alarm's request\n0f619ea Add banana bread\n8d84bb5 Add chocolate chip cookies\n33bc432 Start the recipe collection\n"
+   "response": "# gitro exit=0: log --oneline -8\n05c206c Add a weekend shopping list\n346c4bd Rest the steak before slicing\nc0c7482 Add steak\nbf97fd8 Halve the sugar in the cookies\n9e79c42 Lower the banana bread's oven temperature, at the smoke alarm's request\n0f619ea Add banana bread\n8d84bb5 Add chocolate chip cookies\n33bc432 Start the recipe collection\n"
   },
   "show --stat --oneline HEAD": {
    "exit": 0,
-   "response": "# gitro exit=0: show --stat --oneline HEAD\nae17906 Add a weekend shopping list\n shopping-list.md | 6 ++++++\n 1 file changed, 6 insertions(+)\n"
+   "response": "# gitro exit=0: show --stat --oneline HEAD\n05c206c Add a weekend shopping list\n shopping-list.md | 6 ++++++\n 1 file changed, 6 insertions(+)\n"
   },
   "diff --stat": {
    "exit": 0,
-   "response": "# gitro exit=0: diff --stat\n pancakes.md | 1 +\n 1 file changed, 1 insertion(+)\n"
+   "response": "# gitro exit=0: diff --stat\n steak.md | 1 +\n 1 file changed, 1 insertion(+)\n"
   },
   "grep -n -i sugar": {
    "exit": 0,
-   "response": "# gitro exit=0: grep -n -i sugar\nbanana-bread.md:5:- 150 g sugar\ncookies.md:4:- 100 g sugar\npancakes.md:6:- 1 tbsp sugar\n"
+   "response": "# gitro exit=0: grep -n -i sugar\nbanana-bread.md:5:- 150 g sugar\ncookies.md:4:- 100 g sugar\n"
   },
-  "branch -d vegan-pancakes": {
+  "branch -d blue-rare": {
    "exit": 2,
-   "response": "# gitro exit=2: branch -d vegan-pancakes\ngitro branch: option '-d' is not allowed. See 'gitro help branch'.\n"
+   "response": "# gitro exit=2: branch -d blue-rare\ngitro branch: option '-d' is not allowed. See 'gitro help branch'.\n"
   },
   "diff --output=notes.txt": {
    "exit": 2,
@@ -50,7 +50,7 @@ window.JIGS_GITRO_DEMO = {
   },
   "log --oneline -10": {
    "exit": 0,
-   "response": "# gitro exit=0: log --oneline -10\nae17906 Add a weekend shopping list\na75d47a Use oat milk in the pancakes\ncd48b34 Add pancakes\nbf97fd8 Halve the sugar in the cookies\n9e79c42 Lower the banana bread's oven temperature, at the smoke alarm's request\n0f619ea Add banana bread\n8d84bb5 Add chocolate chip cookies\n33bc432 Start the recipe collection\n"
+   "response": "# gitro exit=0: log --oneline -10\n05c206c Add a weekend shopping list\n346c4bd Rest the steak before slicing\nc0c7482 Add steak\nbf97fd8 Halve the sugar in the cookies\n9e79c42 Lower the banana bread's oven temperature, at the smoke alarm's request\n0f619ea Add banana bread\n8d84bb5 Add chocolate chip cookies\n33bc432 Start the recipe collection\n"
   },
   "diff --cached --stat": {
    "exit": 0,
@@ -58,11 +58,11 @@ window.JIGS_GITRO_DEMO = {
   },
   "branch -vv": {
    "exit": 0,
-   "response": "# gitro exit=0: branch -vv\n* main           ae17906 [origin/main: ahead 1] Add a weekend shopping list\n  vegan-pancakes 3a7f2c4 Replace the eggs in the pancakes with flax seeds\n"
+   "response": "# gitro exit=0: branch -vv\n  blue-rare a1b593c Cook the steak blue-rare, one minute a side\n* main      05c206c [origin/main: ahead 1] Add a weekend shopping list\n"
   },
   "diff": {
    "exit": 0,
-   "response": "# gitro exit=0: diff\ndiff --git a/pancakes.md b/pancakes.md\nindex b588cb0..465a872 100644\n--- a/pancakes.md\n+++ b/pancakes.md\n@@ -4,5 +4,6 @@\n - 300 ml oat milk\n - 2 eggs\n - 1 tbsp sugar\n+- 1 handful of blueberries\n \n Cook on a hot pan, two minutes a side.\n"
+   "response": "# gitro exit=0: diff\ndiff --git a/steak.md b/steak.md\nindex 4fee80a..cb457f3 100644\n--- a/steak.md\n+++ b/steak.md\n@@ -3,5 +3,6 @@\n - 1 ribeye, about 300 g\n - 1 tsp salt\n - black pepper\n+- 2 tbsp butter, for basting\n \n Sear in a very hot pan, two minutes a side, then rest for five minutes before slicing.\n"
   }
  }
 };

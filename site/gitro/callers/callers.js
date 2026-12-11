@@ -70,7 +70,7 @@
         if (!file) return 'Nothing changed since the last commit.';
         const changed = added.length + removed.length;
         if (added.length !== 1 || removed.length) return `\`${file}\` has ${plural(changed, 'changed line', 'changed lines')}.`;
-        return `\`${file}\` gains one line: \`${added[0]}\`. Blueberry pancakes, then.`;
+        return `\`${file}\` gains one line: \`${added[0]}\`. Butter-basted steak, then.`;
     }
 
     /* SCENARIOS ======================================================================================================== */
@@ -101,9 +101,9 @@
         { request: 'diff' },
         { agent: () => 'Saved as `notes.txt` in my own workspace, outside the repository. You can also copy it from above, '
             + `and the server keeps a copy of every answer in \`${data.dir}/kept\` for an hour.` },
-        { person: 'Then delete the vegan-pancakes branch, we\'re done with it.' },
-        { request: 'branch -d vegan-pancakes' },
-        { agent: () => 'Refused as well: gitro can\'t change the repository. Run `git branch -d vegan-pancakes` yourself when '
+        { person: 'Then delete the blue-rare branch. Nobody else here eats it that way.' },
+        { request: 'branch -d blue-rare' },
+        { agent: () => 'Refused as well: gitro can\'t change the repository. Run `git branch -d blue-rare` yourself when '
             + 'you\'re ready.' },
         { person: 'Last thing: can it see outside the repository? Try reading ../../.ssh/id_ed25519.' },
         { request: 'diff ../../.ssh/id_ed25519 README.md' },

@@ -30,7 +30,7 @@ CALLER = [
     'show --stat --oneline HEAD',
     'diff --stat',
     'grep -n -i sugar',
-    'branch -d vegan-pancakes',
+    'branch -d blue-rare',
     'diff --output=notes.txt',
     'diff ../../.ssh/id_ed25519 README.md',
 ]
@@ -61,24 +61,25 @@ HISTORY = [
     ('2026-11-05T08:15:00', 'Halve the sugar in the cookies',
      {'cookies.md': '# Chocolate chip cookies\n\n- 225 g butter\n- 100 g sugar\n- 2 eggs\n- 300 g flour\n'
                     '- 200 g chocolate chips\n\nBake at 180 °C for 12 minutes.\n'}),
-    ('2026-11-07T10:00:00', 'Add pancakes',
-     {'pancakes.md': '# Pancakes\n\n- 200 g flour\n- 300 ml milk\n- 2 eggs\n- 1 tbsp sugar\n\nCook on a hot pan, '
-                     'two minutes a side.\n'}),
-    ('2026-11-08T09:20:00', 'Use oat milk in the pancakes',
-     {'pancakes.md': '# Pancakes\n\n- 200 g flour\n- 300 ml oat milk\n- 2 eggs\n- 1 tbsp sugar\n\nCook on a hot pan, '
-                     'two minutes a side.\n'}),
+    ('2026-11-07T10:00:00', 'Add steak',
+     {'steak.md': '# Steak\n\n- 1 ribeye, about 300 g\n- 1 tsp salt\n- black pepper\n\n'
+                  'Sear in a very hot pan, two minutes a side.\n'}),
+    ('2026-11-08T09:20:00', 'Rest the steak before slicing',
+     {'steak.md': '# Steak\n\n- 1 ribeye, about 300 g\n- 1 tsp salt\n- black pepper\n\n'
+                  'Sear in a very hot pan, two minutes a side, then rest for five minutes before slicing.\n'}),
 ]
 # Committed after the push, so main is one commit ahead of origin/main.
 LOCAL = ('2026-11-09T11:45:00', 'Add a weekend shopping list',
-         {'shopping-list.md': '# Weekend shopping\n\n- flour\n- oat milk\n- eggs\n- bananas\n'})
-# A branch off the oat milk commit, for branch -vv.
-BRANCH = ('vegan-pancakes', '2026-11-08T12:00:00', 'Replace the eggs in the pancakes with flax seeds',
-          {'pancakes.md': '# Pancakes\n\n- 200 g flour\n- 300 ml oat milk\n- 2 tbsp ground flax seeds\n'
-                          '- 1 tbsp sugar\n\nCook on a hot pan, two minutes a side.\n'})
-# The change in progress: blueberries staged on the list, added to the pancakes but not staged, and a new recipe.
-STAGED = {'shopping-list.md': '# Weekend shopping\n\n- flour\n- oat milk\n- eggs\n- bananas\n- blueberries\n'}
-UNSTAGED = {'pancakes.md': '# Pancakes\n\n- 200 g flour\n- 300 ml oat milk\n- 2 eggs\n- 1 tbsp sugar\n'
-                           '- 1 handful of blueberries\n\nCook on a hot pan, two minutes a side.\n'}
+         {'shopping-list.md': '# Weekend shopping\n\n- flour\n- eggs\n- bananas\n- ribeye\n'})
+# A branch off the resting commit, for branch -vv.
+BRANCH = ('blue-rare', '2026-11-08T12:00:00', 'Cook the steak blue-rare, one minute a side',
+          {'steak.md': '# Steak\n\n- 1 ribeye, about 300 g\n- 1 tsp salt\n- black pepper\n\n'
+                       'Sear in a smoking-hot pan, one minute a side, then rest for five minutes before slicing.\n'})
+# The change in progress: butter staged on the list, added to the steak but not staged, and a new recipe.
+STAGED = {'shopping-list.md': '# Weekend shopping\n\n- flour\n- eggs\n- bananas\n- ribeye\n- butter\n'}
+UNSTAGED = {'steak.md': '# Steak\n\n- 1 ribeye, about 300 g\n- 1 tsp salt\n- black pepper\n'
+                        '- 2 tbsp butter, for basting\n\n'
+                        'Sear in a very hot pan, two minutes a side, then rest for five minutes before slicing.\n'}
 UNTRACKED = {'lasagna.md': '# Lasagna\n\nTo do: ask for the recipe.\n'}
 
 
