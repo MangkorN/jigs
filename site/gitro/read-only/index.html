@@ -15,7 +15,7 @@
     <section class="plate" aria-labelledby="title">
         <div>
             <h1 id="title">Read-only is harder than it looks</h1>
-            <p class="job">Depending on their flags, arguments and settings, many git commands that read can also write files,
+            <p class="job">Depending on their options, arguments and settings, many git commands that read can also write files,
                 start programs or read outside the repository. Each request below ran through plain git and through gitro.</p>
         </div>
         <dl>
@@ -31,8 +31,8 @@
     <section aria-labelledby="attempts-title">
         <h2 id="attempts-title">What a read can do</h2>
         <p>Each request ran in a fresh copy of a small project, once with plain git and once with gitro. The effects come from
-            comparing every file before and after, recording which programs started, and checking the output for a file kept
-            beside the project. Requests that need a setting, such as an external diff program, had it in both runs.</p>
+            comparing every file before and after, recording which programs started, and checking the output for a file beside
+            the project. Requests that need a setting, such as an external diff program, had it in both runs.</p>
         <div class="filters" role="group" aria-label="Show requests that"></div>
         <div class="ledger" id="ledger"></div>
         <p class="notice" id="no-data" hidden>The recorded requests didn't load. They're in <code>site/data/gitro-attempts.js</code>,
@@ -53,7 +53,7 @@
             </div>
             <div>
                 <h3>Allow-lists of commands</h3>
-                <p>An allow-list names commands, but their flags decide what they do. Codex CLI's default list trusted
+                <p>An allow-list names commands, but their options decide what they do. Codex CLI's default list trusted
                     <code>git show</code> and <code>git diff</code>, which the first request above exploits: a config file written
                     with <code>--output</code>, then a program started by the next diff. Fixed in Codex CLI 0.95.0
                     (<a href="https://www.pillar.security/blog/gitpwned-allowlist-to-rce">Pillar Security's write-up</a>).</p>
@@ -67,7 +67,7 @@
             </div>
             <div>
                 <h3>Read-only sandboxes</h3>
-                <p>A read-only sandbox blocks writes regardless of flags, which makes it the strongest of the four. It doesn't
+                <p>A read-only sandbox blocks writes whatever the options, which makes it the strongest of the four. It doesn't
                     limit reads: everything mounted is visible, including untracked <code>.env</code> files and tokens in
                     <code>.git/config</code>. Commands allowed to run outside the sandbox, like Codex CLI's allow-list above,
                     bypass it.</p>
@@ -81,9 +81,9 @@
             <li><strong>The caller runs nothing on the repository's machine.</strong> It writes a request (a command and its
                 arguments, one per line) and reads the answer. Without a shell, it can't set variables like <code>PAGER</code>
                 or change git's config.</li>
-            <li><strong>Everything not listed is refused.</strong> Each command comes from a fixed menu, and each flag from that
-                command's allow-list. git keeps adding flags, and most commands accept any unambiguous abbreviation of one
-                (<code>--cont</code> for <code>--contents</code>), so a list of flags to refuse would always miss some.</li>
+            <li><strong>Everything not listed is refused.</strong> Each command comes from a fixed menu, and each option from that
+                command's allow-list. git keeps adding options, and most commands accept any unambiguous abbreviation of one
+                (<code>--cont</code> for <code>--contents</code>), so a list of options to refuse would always miss some.</li>
             <li><strong>Arguments can't become options or outside files.</strong> An argument can't start with <code>-</code>, and
                 <code>diff</code> checks every name with git's own rule for what's inside the repository.</li>
             <li><strong>git starts no other program:</strong> no pager, external diff, textconv converter, file-watcher hook or

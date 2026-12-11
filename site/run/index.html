@@ -39,9 +39,9 @@
                 <span class="path-input"><input type="text" id="dir" spellcheck="false"></span>
                 <button type="button" class="browse" data-for="dir" hidden>Browse</button>
             </div>
-            <p class="hint">Callers write requests here and read the answers. gitro creates the folder if it doesn't exist.
-                Keep it outside the repository: callers need only this folder. <span id="path-forms"></span>
-                Typing a path suggests its folders: Tab or Enter takes one.</p>
+            <p class="hint">Callers write requests here and read the answers. gitro creates the folder if needed.
+                Keep it outside the repository, since callers need only this folder. <span id="path-forms"></span>
+                Typing a path suggests folders: Tab or Enter picks one.</p>
             <div class="start-actions">
                 <button type="submit" class="primary" id="start-button">Start server</button>
                 <p id="start-note" class="start-note"></p>
@@ -55,20 +55,19 @@
 
     <section class="explainer" aria-labelledby="how-title">
         <h2 id="how-title">How this page reaches your machine</h2>
-        <p><code>gitro ui</code> starts a small companion process on your computer, in the background, and opens this page.
-            It listens on 127.0.0.1 only, answers only pages opened from a file or from the hosted site, requires its token,
-            and runs nothing but gitro. On Windows it's a PowerShell script; on macOS and Linux it needs Python 3.</p>
+        <p><code>gitro ui</code> starts a small companion process in the background and opens this page.
+            The companion listens on 127.0.0.1 only, answers only this page, from your clone or the hosted site, and only
+            with its token, and runs nothing but gitro. On Windows it's a PowerShell script; on macOS and Linux it needs Python 3.</p>
         <p>While it runs, it writes its port and token to <code>.gitro-ui/session.js</code> in your clone.
             Opened from the clone, this page reads that file every two seconds, so it connects by itself.
             The hosted page can't read your files, so <code>gitro ui -o hosted</code> opens it with a link that carries the token.
-            That tab keeps it until it's closed; for a new tab, or after gitro ui restarts, run the command again.</p>
+            That tab keeps the token until it's closed; for a new tab, or after gitro ui restarts, run the command again.</p>
         <p>Each server it starts runs <code>gitro serve -k</code>, which keeps a copy of every response for an hour,
-            so this page can show what a caller asked and got back, even after the caller has deleted the response.</p>
+            so this page can show what a caller got even after the caller deleted it.</p>
         <p>Stopping the companion, with <code>gitro ui stop</code> or the button above, stops every server it started.
-            A server also stops on its own if the companion is closed or crashes.</p>
-        <p>The page keeps its recent folders, folded sections and time format in this browser's local storage,
-            which lasts until the browser's site data is cleared. Each browser keeps its own, and so do the copy in your clone
-            and the hosted page, since each has its own address.</p>
+            A server also stops if the companion is closed or crashes.</p>
+        <p>Recent folders, folded sections and the time format are kept in this browser's local storage until its site data
+            is cleared. Each browser keeps its own, as do your clone's copy of this page and the hosted one.</p>
     </section>
 </main>
 <script src="../data/gitro-demo.js"></script>

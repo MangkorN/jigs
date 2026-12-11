@@ -6,7 +6,7 @@ Runs a command and copies its output to the clipboard.
 toclip <command> [<args>...]
 ```
 
-UTF-8 safe, via `/dev/clipboard`. If the command fails, the clipboard is left untouched.
+The text is copied as Unicode, through Git Bash's `/dev/clipboard`. If the command fails, the clipboard is left as it was.
 
 ## Why not `clip.exe`
 

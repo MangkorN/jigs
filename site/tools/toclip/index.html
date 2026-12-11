@@ -27,7 +27,7 @@
 
     <article class="doc">
 <pre data-language="bash"><code>toclip &lt;command&gt; [&lt;args&gt;...]</code></pre>
-<p>UTF-8 safe, via <code>/dev/clipboard</code>. If the command fails, the clipboard is left untouched.</p>
+<p>The text is copied as Unicode, through Git Bash's <code>/dev/clipboard</code>. If the command fails, the clipboard is left as it was.</p>
 <h2 id="why-not-clipexe">Why not <code>clip.exe</code></h2>
 <p>Windows' <code>clip.exe</code> also takes piped output (<code>git log --oneline -5 | clip</code>), but differs in three ways:</p>
 <ul>

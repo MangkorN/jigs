@@ -27,13 +27,13 @@
 
     <article class="doc">
 <pre data-language="bash"><code>csapply [-a] [-n] [-y] [-r] [&lt;target&gt;] [&lt;srcdir&gt;]</code></pre>
-<p>Overwrites files under <code>&lt;target&gt;</code> (default: <code>$CSAPPLY_TARGET</code>) with same-named files from the flat folder <code>&lt;srcdir&gt;</code> (default: <code>.</code>). Prints a plan and asks for confirmation before writing.</p>
+<p>Overwrites files under <code>&lt;target&gt;</code> (default: <code>$CSAPPLY_TARGET</code>) with same-named files from the flat folder <code>&lt;srcdir&gt;</code> (default: <code>.</code>). Shows a plan and asks before writing.</p>
 <ul>
-<li>Matches by exact file name (case-insensitive). Files with no match or more than one match are reported and skipped.</li>
-<li>Overwrites contents in place and never touches <code>.meta</code> files, so Unity GUIDs are preserved.</li>
-<li>Adopts the target file's BOM and line endings, unless <code>-r</code> is given.</li>
-<li>Marks targets with no git backup: uncommitted changes, untracked, or outside a repository.</li>
-<li><code>-n</code> dry run, <code>-y</code> skip confirmation, <code>-a</code> all file types instead of only <code>.cs</code>.</li>
+<li>Files are matched by name, ignoring case. A name with no match, or more than one, is reported and skipped.</li>
+<li>Contents are replaced in place and <code>.meta</code> files are never touched, so Unity GUIDs stay as they were.</li>
+<li>Each file keeps its byte order mark and line endings, unless <code>-r</code> is given.</li>
+<li>The plan marks files with no git backup: uncommitted changes, untracked, or outside a repository.</li>
+<li><code>-n</code> shows the plan and exits, <code>-y</code> applies without asking, and <code>-a</code> takes all file types instead of only <code>.cs</code>.</li>
 </ul>
     </article>
 </main>

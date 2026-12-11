@@ -379,7 +379,7 @@
         return;
     }
 
-    document.getElementById('recorded').textContent = `real gitro output, ${data.recorded}`;
+    document.getElementById('recorded').textContent = `recorded ${data.recorded}`;
     serverAtWork(document.querySelector('#at-work .at-work'));
 
     // A played scenario starts when it's first opened, and pauses when it's folded.

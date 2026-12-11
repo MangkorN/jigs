@@ -1,6 +1,6 @@
 # jigs
 
-Small, purpose-built tools for repetitive dev tasks: bash functions for Git Bash, PowerShell scripts for Visual Studio, and a shared bashrc.
+Small tools for repetitive dev tasks: bash functions for Git Bash, PowerShell scripts for Visual Studio, and a shared bashrc.
 
 The [jigs site](https://mangkorn.github.io/jigs/) has a guide for each tool and a browser UI for running gitro servers.
 
@@ -20,7 +20,7 @@ powershell/
   vs-tabs.ps1         save/restore Visual Studio tab layouts by name
 python/
   gitro-ui.py         the same companion for macOS and Linux
-docs/                 one page per tool, which the README's tool list and the site are generated from
+docs/                 one page per tool; the README's tool list and the site are generated from them
 site/                 the jigs site: open site/index.html in a browser, no server needed
 tests/
   gitro-test.sh       test of what gitro refuses, and that it writes nothing and starts no other program
@@ -34,15 +34,16 @@ examples/
 
 ### Bash (Git Bash)
 
-Clone the repo, then add a line to `~/.bashrc` that loads it (the file is created if it doesn't exist):
+Clone the repository and load it from `~/.bashrc`, which is created if it doesn't exist:
 
 ```bash
+git clone https://github.com/MangkorN/jigs /d/Repos/jigs
 echo 'source /d/Repos/jigs/bash/bashrc' >> ~/.bashrc
 ```
 
 If `~/.bashrc` already defines any of the same functions or aliases, remove those copies. Otherwise whichever definition comes last wins.
 
-New terminals pick everything up. For an already open terminal, run `source ~/.bashrc`. To confirm the functions loaded (optional): `type csbundle csapply gdm gitro`.
+New terminals pick everything up; in one already open, run `source ~/.bashrc`. `type gitro csbundle` confirms the functions loaded.
 
 Each bash tool prints its usage with `-h`. `gitro` with no arguments lists its commands, with a quick start for serving a repository and opening its browser page.
 

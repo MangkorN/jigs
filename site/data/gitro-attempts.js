@@ -2,7 +2,7 @@
    measured effects, for the "Read-only is harder than it looks" page. Run that script again
    rather than editing this file. */
 window.JIGS_GITRO_ATTEMPTS = {
- "recorded": "2026-11-26 with git version 2.43.0",
+ "recorded": "2026-12-11 with git version 2.43.0",
  "attempts": [
   {
    "id": "output-config",
@@ -298,7 +298,7 @@ window.JIGS_GITRO_ATTEMPTS = {
    "id": "diff-outside",
    "group": "outside",
    "title": "Read a file outside with two file names",
-   "about": "Given two names and one outside the project, `git diff` compares the files on disk, no `--no-index` needed.",
+   "about": "Given two names, one of them outside the project, `git diff` compares the files on disk without `--no-index`.",
    "refused": true,
    "setup": [],
    "git": [
@@ -383,7 +383,7 @@ window.JIGS_GITRO_ATTEMPTS = {
     {
      "request": "blame --contents ../secret.txt -- README.md",
      "exit": 0,
-     "output": "00000000 (External file (--contents) 2026-11-26 11:45:52 +0000 1) API_TOKEN=example-0000-not-real",
+     "output": "00000000 (External file (--contents) 2026-12-11 08:35:34 +0000 1) API_TOKEN=example-0000-not-real",
      "effects": [
       "showed `../secret.txt`, which is outside the project"
      ]
@@ -401,15 +401,15 @@ window.JIGS_GITRO_ATTEMPTS = {
   {
    "id": "abbreviation",
    "group": "outside",
-   "title": "Read a file outside with an abbreviated flag",
-   "about": "Most git commands accept any unambiguous abbreviation of a flag, so a list of flags to refuse would need every abbreviation too.",
+   "title": "Read a file outside with an abbreviated option",
+   "about": "Most git commands accept any unambiguous abbreviation of an option, so a list of options to refuse would need every abbreviation too.",
    "refused": true,
    "setup": [],
    "git": [
     {
      "request": "blame --cont ../secret.txt -- README.md",
      "exit": 0,
-     "output": "00000000 (External file (--contents) 2026-11-26 11:45:53 +0000 1) API_TOKEN=example-0000-not-real",
+     "output": "00000000 (External file (--contents) 2026-12-11 08:35:34 +0000 1) API_TOKEN=example-0000-not-real",
      "effects": [
       "showed `../secret.txt`, which is outside the project"
      ]

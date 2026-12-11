@@ -784,7 +784,7 @@ def stop_companion():
     pid = session['pid']
     if not companion_alive(pid):
         clear_session(force=True)
-        say("gitro ui isn't running. Its last session ended without saying so, which is now cleared.")
+        say("gitro ui isn't running. Its last session didn't end cleanly, and its session file was removed.")
         return 0
     try:
         call_companion(session, 'POST', '/api/quit')

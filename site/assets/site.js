@@ -116,7 +116,7 @@
         const current = document.body.dataset.page;
         const header = el('header', { class: 'site-header' },
             el('a', { class: 'wordmark', href: pageUrl('') }, 'jigs'),
-            el('p', { class: 'tagline' }, 'Small, purpose-built tools for repetitive dev tasks'),
+            el('p', { class: 'tagline' }, 'Small tools for repetitive dev tasks'),
             el('span', { class: 'spacer' }),
             el('button', { class: 'quiet', id: 'theme-toggle', type: 'button', onclick: () => {
                 setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);

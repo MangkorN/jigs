@@ -680,7 +680,7 @@ function Stop-Companion {
     $process = Get-CompanionProcess $session
     if (-not $process) {
         Clear-Session -Force
-        Write-Line "gitro ui isn't running. Its last session ended without saying so, which is now cleared."
+        Write-Line "gitro ui isn't running. Its last session didn't end cleanly, and its session file was removed."
         return 0
     }
     $answered = $true

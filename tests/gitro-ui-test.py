@@ -469,7 +469,7 @@ def check_dies_with_companion(t, port, root):
     code, output = companion('status')
     t.check("'status' sees the session left behind isn't running", code == 1, (code, output))
     code, output = companion('stop')
-    t.check("'stop' clears it", code == 0 and 'without saying so' in output and read_session() is None, output)
+    t.check("'stop' clears it", code == 0 and "didn't end cleanly" in output and read_session() is None, output)
 
 
 def main():

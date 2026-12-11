@@ -20,7 +20,7 @@
                 does this in a few scenarios, from everyday use to what gitro refuses.</p>
         </div>
         <dl>
-            <dt>Answers</dt><dd id="recorded">real gitro output</dd>
+            <dt>Answers</dt><dd id="recorded">recorded with gitro</dd>
             <dt>Caller</dt><dd>anything that writes files</dd>
             <dt>Guide</dt><dd><a href="../../tools/gitro/#connecting-a-caller">Connecting a caller</a></dd>
         </dl>
@@ -28,15 +28,15 @@
 
     <section class="folds" aria-labelledby="scenarios-title">
         <h2 id="scenarios-title">How it looks in use</h2>
-        <p>The agent runs where it can't see the repository, such as a sandbox or a container, and shares one folder with a gitro
-            server. Each scenario is a simulation: the conversations are scripted, and gitro's answers are real, recorded from an
-            example repository of family recipes.</p>
+        <p>The agent runs somewhere it can't see the repository, such as a sandbox or a container, and shares one folder with a
+            gitro server. The conversations are scripted; gitro's answers were recorded from an example repository of family
+            recipes.</p>
 
         <details class="scenario" id="at-work" open>
             <summary><span class="scenario-name">A server at work</span>
                 <span class="scenario-about">What the Run page shows while an agent looks around a repository</span></summary>
-            <p>An AI agent is reviewing a repository it can't open. Each row is a request it sent to gitro, listed the way the
-                Run page lists them. Click one to see the answer the agent got.</p>
+            <p>An agent reviews a repository it can't open. Each row is a request it sent to gitro, as the Run page lists them.
+                Click one to see the answer.</p>
             <figure class="simulation">
                 <figcaption>Simulation</figcaption>
                 <div class="at-work"></div>
@@ -45,8 +45,7 @@
 
         <details class="scenario" id="review">
             <summary><span class="scenario-name">Asking an agent about a repository</span>
-                <span class="scenario-about">You ask in plain words; the agent asks gitro, then answers you</span></summary>
-            <p>The everyday use: you ask the agent, and it picks the gitro requests it needs and sums up the answers.</p>
+                <span class="scenario-about">The everyday use: you ask in plain words, and the agent asks gitro</span></summary>
             <figure class="simulation">
                 <figcaption>Simulation</figcaption>
                 <div class="player"></div>
@@ -56,8 +55,8 @@
         <details class="scenario" id="refusals">
             <summary><span class="scenario-name">What it won't do</span>
                 <span class="scenario-about">Writing files, changing the repository, and reading outside it</span></summary>
-            <p>gitro answers questions about the repository and does nothing else. An agent can still save what it learns: it has
-                the answers, and can write them wherever it's allowed to write, just not through gitro.</p>
+            <p>gitro only answers questions about the repository. An agent can still save what it learns wherever it's allowed
+                to write, just not through gitro.</p>
             <figure class="simulation">
                 <figcaption>Simulation</figcaption>
                 <div class="player"></div>

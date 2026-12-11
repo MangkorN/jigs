@@ -61,7 +61,7 @@ Each command maps to one git subcommand and accepts only the options on its allo
 
 ## Serving other processes
 
-`gitro serve` lets another process inspect a repository with no access to it, such as a tool in a VM or container that can only reach a shared folder. It watches `<dir>`, creating it if needed, and answers each request that appears there, until stopped with Ctrl+C:
+`gitro serve` lets another process inspect a repository with no access to it, such as a tool in a VM or container that can only reach a shared folder. It watches `<dir>`, creating it if needed, and answers each request that appears there until stopped with Ctrl+C:
 
 1. The caller writes a request with one argument per line, the command first, under a temporary name, then renames it to `<name>.req`.
 2. gitro runs it and writes `<name>.out`: a `# gitro exit=<code>: <request>` line, followed by the command's output and errors.
@@ -69,12 +69,12 @@ Each command maps to one git subcommand and accepts only the options on its allo
 
 ```bash
 gitro serve /d/Repos/MyProject /d/Exchange/myproject
-gitro serve -k /d/Repos/MyProject /d/Exchange/myproject   # also keep a copy of each response
+gitro serve -k /d/Repos/MyProject /d/Exchange/myproject   # also keep each response
 ```
 
-With `-k`, the server also keeps a copy of each response in `<dir>/kept/` for an hour, so you can look back at what was asked and answered after the caller has removed its response.
+With `-k`, a copy of each response stays in `<dir>/kept/` for an hour, so you can see what a caller got after it removed the response.
 
-The server's terminal only logs one line per request and doesn't read typed input. To run commands yourself, use `gitro` directly in another terminal. To try the protocol by hand, write a request from another terminal:
+The server's terminal logs one line per request and reads no input; run your own commands in another terminal. To try the protocol by hand:
 
 ```bash
 printf '%s\n' status --short > /d/Exchange/myproject/t1.tmp
@@ -82,9 +82,9 @@ mv /d/Exchange/myproject/t1.tmp /d/Exchange/myproject/t1.req
 sleep 1; cat /d/Exchange/myproject/t1.out
 ```
 
-A `help serve` request returns these steps, so a caller can learn the protocol through the folder itself. Each server answers for one repository. To serve several, run one per repository, each with its own folder.
+A `help serve` request returns these steps, so a caller can learn the protocol from the folder. A server answers for one repository; to serve several, run one for each, each with its own folder.
 
-While it runs, a server keeps `<dir>/gitro-server.json` up to date: its name, repository, host, process id, start time, and the time it last refreshed the file, every 10 seconds. A caller that can see several request folders reads these to find the one serving the repository it wants. The name is the repository's folder name unless `-n` gives another. One folder has one server: `gitro serve` refuses a folder whose server is still running, and removes the file when it stops. A file left behind by a server that was killed counts as stale once its process is gone, or after a minute without a refresh.
+While it runs, a server keeps `<dir>/gitro-server.json` up to date: its name, repository, host, process id, start time, and when it last refreshed the file, every 10 seconds. The name is the repository's folder unless `-n` gives another. A folder has one server at a time: `gitro serve` refuses a folder whose server is still running, and removes the file when it stops. A file left by a killed server counts as stale once its process is gone, or after a minute without a refresh.
 
 ```bash
 gitro serve -n backend /d/Repos/MyProject /d/Exchange/myproject
@@ -96,7 +96,7 @@ gitro list /d/Exchange    # the servers answering in /d/Exchange and the folders
 A caller is anything that can write and read files in the request folder: an AI agent in a sandbox, a tool in a VM or container,
 a script running under another account. It needs no git, no access to the repository and nothing installed.
 
-**What a caller can see:** whatever the allow-listed commands show about the repository, such as its files, history, diffs,
+**What a caller can see:** whatever the allow-listed commands show about the repository: its files, history, diffs,
 branches and tags. **What it can't do:** change anything, run anything but gitro's commands, or read outside the repository.
 So serve only repositories the caller may read.
 
@@ -200,7 +200,7 @@ gitro ui status           # whether it runs, and its servers
 gitro ui stop             # stops it and every server it started
 ```
 
-`gitro ui` starts a small companion process in the background and opens the jigs site's Run page, `site/run/index.html`. The terminal can be closed afterwards; running `gitro ui` again reopens the page. The companion is `powershell/gitro-ui.ps1` on Windows and `python/gitro-ui.py` on macOS and Linux (Python 3.8 or newer). On the Run page you can:
+`gitro ui` starts a small companion process in the background and opens the Run page, `site/run/index.html`. The terminal can be closed afterwards; running `gitro ui` again reopens the page. The companion is `powershell/gitro-ui.ps1` on Windows and `python/gitro-ui.py` on macOS and Linux (Python 3.8 or newer). On the Run page you can:
 
 - pick a repository and a request folder with the system's folder dialog, or type a path and choose from its subfolders
 - start, restart and stop servers, several at once, each running as `gitro serve -k`
@@ -208,7 +208,7 @@ gitro ui stop             # stops it and every server it started
 
 Stopping the companion, from the page or with `gitro ui stop`, stops every server it started.
 
-The page works without the companion: it then says gitro ui isn't running and offers a demo built from real gitro answers.
+Without the companion, the page says gitro ui isn't running and offers a demo of recorded gitro answers.
 
 ### Local or hosted page
 

@@ -624,8 +624,8 @@
                     'It runs in the background, so the terminal can be closed.')];
         }
         return [command('gitro ui -o hosted'),
-            el('p', { class: 'aside' }, 'That opens this page with a link that connects to it. ',
-                'The copy of this page in your clone, site/run/index.html, connects by itself instead.')];
+            el('p', { class: 'aside' }, 'It opens this page with a link that connects it. ',
+                'Your clone\'s copy of this page, site/run/index.html, connects by itself.')];
     }
 
     function renderIdle() {
@@ -690,8 +690,8 @@
                 const found = FROM_FILE && state.found;
                 content = statusWindow('blue', 'Demo', [
                     el('p', {}, window.JIGS_GITRO_DEMO
-                        ? 'It replays real gitro answers recorded from an example repository: an outside caller reviewing it, ' +
-                          'and answers to the suggested requests. Nothing here runs on your computer.'
+                        ? 'It replays gitro answers recorded from an example repository: a caller reviewing it, ' +
+                          'and the suggested requests. Nothing here runs on your computer.'
                         : 'Its recorded data is missing (data/gitro-demo.js).'),
                     found ? el('p', { class: 'found' }, el('strong', {}, 'gitro ui is running on this computer. '),
                         el('button', { type: 'button', onclick: () => connect(found, false) }, 'Connect to it')) : null],
@@ -924,7 +924,7 @@
                     take(index);
                 },
             }, el('span', { class: 'name' }, item.name), item.repo ? el('span', { class: 'tag' }, 'repository') : null)),
-            ...(truncated ? [el('li', { class: 'more', 'aria-hidden': 'true' }, 'More folders than these. Keep typing to narrow them.')] : []));
+            ...(truncated ? [el('li', { class: 'more', 'aria-hidden': 'true' }, 'More folders match. Keep typing to narrow them.')] : []));
             list.hidden = false;
             input.setAttribute('aria-expanded', 'true');
             if (chosen >= 0) {

@@ -79,26 +79,26 @@ toclip gitro diff --cached --stat                                              #
 </ul>
 <p><code>tests/gitro-test.sh</code> checks these against a repository set up to start a program wherever git would.</p>
 <h2 id="serving-other-processes">Serving other processes</h2>
-<p><code>gitro serve</code> lets another process inspect a repository with no access to it, such as a tool in a VM or container that can only reach a shared folder. It watches <code>&lt;dir&gt;</code>, creating it if needed, and answers each request that appears there, until stopped with Ctrl+C:</p>
+<p><code>gitro serve</code> lets another process inspect a repository with no access to it, such as a tool in a VM or container that can only reach a shared folder. It watches <code>&lt;dir&gt;</code>, creating it if needed, and answers each request that appears there until stopped with Ctrl+C:</p>
 <ol>
 <li>The caller writes a request with one argument per line, the command first, under a temporary name, then renames it to <code>&lt;name&gt;.req</code>.</li>
 <li>gitro runs it and writes <code>&lt;name&gt;.out</code>: a <code># gitro exit=&lt;code&gt;: &lt;request&gt;</code> line, followed by the command's output and errors.</li>
 <li>Requests are removed once taken, and responses after an hour.</li>
 </ol>
 <pre data-language="bash"><code>gitro serve /d/Repos/MyProject /d/Exchange/myproject
-gitro serve -k /d/Repos/MyProject /d/Exchange/myproject   # also keep a copy of each response</code></pre>
-<p>With <code>-k</code>, the server also keeps a copy of each response in <code>&lt;dir&gt;/kept/</code> for an hour, so you can look back at what was asked and answered after the caller has removed its response.</p>
-<p>The server's terminal only logs one line per request and doesn't read typed input. To run commands yourself, use <code>gitro</code> directly in another terminal. To try the protocol by hand, write a request from another terminal:</p>
+gitro serve -k /d/Repos/MyProject /d/Exchange/myproject   # also keep each response</code></pre>
+<p>With <code>-k</code>, a copy of each response stays in <code>&lt;dir&gt;/kept/</code> for an hour, so you can see what a caller got after it removed the response.</p>
+<p>The server's terminal logs one line per request and reads no input; run your own commands in another terminal. To try the protocol by hand:</p>
 <pre data-language="bash"><code>printf '%s\n' status --short &gt; /d/Exchange/myproject/t1.tmp
 mv /d/Exchange/myproject/t1.tmp /d/Exchange/myproject/t1.req
 sleep 1; cat /d/Exchange/myproject/t1.out</code></pre>
-<p>A <code>help serve</code> request returns these steps, so a caller can learn the protocol through the folder itself. Each server answers for one repository. To serve several, run one per repository, each with its own folder.</p>
-<p>While it runs, a server keeps <code>&lt;dir&gt;/gitro-server.json</code> up to date: its name, repository, host, process id, start time, and the time it last refreshed the file, every 10 seconds. A caller that can see several request folders reads these to find the one serving the repository it wants. The name is the repository's folder name unless <code>-n</code> gives another. One folder has one server: <code>gitro serve</code> refuses a folder whose server is still running, and removes the file when it stops. A file left behind by a server that was killed counts as stale once its process is gone, or after a minute without a refresh.</p>
+<p>A <code>help serve</code> request returns these steps, so a caller can learn the protocol from the folder. A server answers for one repository; to serve several, run one for each, each with its own folder.</p>
+<p>While it runs, a server keeps <code>&lt;dir&gt;/gitro-server.json</code> up to date: its name, repository, host, process id, start time, and when it last refreshed the file, every 10 seconds. The name is the repository's folder unless <code>-n</code> gives another. A folder has one server at a time: <code>gitro serve</code> refuses a folder whose server is still running, and removes the file when it stops. A file left by a killed server counts as stale once its process is gone, or after a minute without a refresh.</p>
 <pre data-language="bash"><code>gitro serve -n backend /d/Repos/MyProject /d/Exchange/myproject
 gitro list /d/Exchange    # the servers answering in /d/Exchange and the folders under it</code></pre>
 <h2 id="connecting-a-caller">Connecting a caller</h2>
 <p>A caller is anything that can write and read files in the request folder: an AI agent in a sandbox, a tool in a VM or container, a script running under another account. It needs no git, no access to the repository and nothing installed.</p>
-<p><strong>What a caller can see:</strong> whatever the allow-listed commands show about the repository, such as its files, history, diffs, branches and tags. <strong>What it can't do:</strong> change anything, run anything but gitro's commands, or read outside the repository. So serve only repositories the caller may read.</p>
+<p><strong>What a caller can see:</strong> whatever the allow-listed commands show about the repository: its files, history, diffs, branches and tags. <strong>What it can't do:</strong> change anything, run anything but gitro's commands, or read outside the repository. So serve only repositories the caller may read.</p>
 <p>To connect one:</p>
 <ol>
 <li><p><strong>Pick a request folder the caller can reach:</strong> for an agent on your machine, a folder it's allowed to work in; for a VM or container, a shared or mounted folder. Keep it outside the repository, since the caller needs only this folder.</p></li>
@@ -171,14 +171,14 @@ gitro ui -p 47300         # listens on another port (47210 by default)
 gitro ui -f               # runs in this terminal instead, showing its log, where Ctrl+C stops it
 gitro ui status           # whether it runs, and its servers
 gitro ui stop             # stops it and every server it started</code></pre>
-<p><code>gitro ui</code> starts a small companion process in the background and opens the jigs site's Run page, <code>site/run/index.html</code>. The terminal can be closed afterwards; running <code>gitro ui</code> again reopens the page. The companion is <code>powershell/gitro-ui.ps1</code> on Windows and <code>python/gitro-ui.py</code> on macOS and Linux (Python 3.8 or newer). On the Run page you can:</p>
+<p><code>gitro ui</code> starts a small companion process in the background and opens the Run page, <code>site/run/index.html</code>. The terminal can be closed afterwards; running <code>gitro ui</code> again reopens the page. The companion is <code>powershell/gitro-ui.ps1</code> on Windows and <code>python/gitro-ui.py</code> on macOS and Linux (Python 3.8 or newer). On the Run page you can:</p>
 <ul>
 <li>pick a repository and a request folder with the system's folder dialog, or type a path and choose from its subfolders</li>
 <li>start, restart and stop servers, several at once, each running as <code>gitro serve -k</code></li>
 <li>watch requests arrive with their responses, and send your own</li>
 </ul>
 <p>Stopping the companion, from the page or with <code>gitro ui stop</code>, stops every server it started.</p>
-<p>The page works without the companion: it then says gitro ui isn't running and offers a demo built from real gitro answers.</p>
+<p>Without the companion, the page says gitro ui isn't running and offers a demo of recorded gitro answers.</p>
 <h3 id="local-or-hosted-page">Local or hosted page</h3>
 <ul>
 <li><strong>Local</strong> (<code>gitro ui</code>, the default): <code>site/run/index.html</code> in your clone, opened from disk. While the companion runs, it writes its port and a random token to <code>.gitro-ui/session.js</code> in the clone, which ignores itself in git. The page reads that file every two seconds, so it connects by itself, in any tab, again after the companion restarts, and with no network. The usual choice.</li>

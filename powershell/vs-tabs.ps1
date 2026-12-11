@@ -8,12 +8,12 @@
     with no solution required.
     View is read-only: bare, it shows the live DocumentLayout.json;
     with -Name, it shows a stored snapshot's contents without loading it.
-    Positional, so the -Action flag can be omitted.
+    Positional, so -Action can be omitted.
 
 .PARAMETER Name
     Snapshot name (required for Save/Load). Tab-completes against .json
     files in the layouts folder; bare name or full filename both work.
-    Positional (second, after Action), so the -Name flag can be omitted.
+    Positional (second, after Action), so -Name can be omitted.
 
 .PARAMETER SolutionPath
     Path to the .sln file. Auto-detected if omitted and exactly one .sln
@@ -153,8 +153,8 @@ function Get-DocumentLayoutPath {
     # this state in the binary .suo file in the same folder instead.
     $path = Join-Path $solutionDir ".vs\$solutionName\v17\DocumentLayout.json"
     if (-not (Test-Path $path)) {
-        throw "DocumentLayout.json not found at '$path'. Requires VS 17.9+, and it's only " +
-              "written once this solution has been opened in VS at least once."
+        throw "No DocumentLayout.json at '$path'. Visual Studio 17.9 or later writes it " +
+              "once the solution has been opened."
     }
     return $path
 }
@@ -200,7 +200,7 @@ function Get-DocumentRows {
 }
 
 function Format-DocumentSummary {
-    # Pinned block first, then unpinned - each grouped by project in the
+    # Pinned block first, then unpinned, each grouped by project in the
     # order projects first appear in the tab strip (not alphabetical), tab
     # order preserved within each group.
     param($Rows)
@@ -220,8 +220,8 @@ function Format-DocumentSummary {
 
 function ConvertTo-SnapshotName {
     # Strips a directory prefix (from a tab-completed relative/absolute path)
-    # and a literal trailing ".json" - but not just "whatever's after the
-    # last dot", so a name like v1.2-login-refactor survives unmangled.
+    # and a literal trailing ".json", but not just whatever follows the
+    # last dot, so a name like v1.2-login-refactor stays whole.
     param([string]$Raw)
     if (-not $Raw) { return $Raw }
     $base = Split-Path $Raw -Leaf
@@ -263,7 +263,7 @@ switch ($Action) {
     }
 
     'View' {
-        # Read-only in both directions - never touches DocumentLayout.json
+        # Read-only: never touches DocumentLayout.json
         # or any snapshot file. Bare, shows the live file (what Save would
         # capture right now); with -Name, shows a stored snapshot's contents
         # (what Load would apply) without actually loading it.
@@ -283,7 +283,7 @@ switch ($Action) {
         # opening or closing individual tabs does NOT flush it live. So this
         # always captures state as of the last solution/VS close, never
         # "whatever's open right now" while a session is still running.
-        if (-not $Name) { throw "-Name is required for Save." }
+        if (-not $Name) { throw "save needs a snapshot name." }
         New-Item -ItemType Directory -Path $layoutsDir -Force | Out-Null
         $dest = Join-Path $layoutsDir "$Name.json"
         Copy-Item $layoutPath $dest -Force
@@ -296,7 +296,7 @@ switch ($Action) {
     }
 
     'Load' {
-        if (-not $Name) { throw "-Name is required for Load." }
+        if (-not $Name) { throw "load needs a snapshot name." }
         $src = Get-SnapshotPath -Name $Name -LayoutsDir $layoutsDir
 
         Copy-Item $layoutPath "$layoutPath.bak" -Force -ErrorAction SilentlyContinue

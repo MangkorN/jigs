@@ -88,8 +88,8 @@ ATTEMPTS = [
      'steps': [['status', '--short']]},
     {'id': 'diff-outside', 'group': 'outside', 'refused': True,
      'title': 'Read a file outside with two file names',
-     'about': 'Given two names and one outside the project, `git diff` compares the files on disk, no '
-              '`--no-index` needed.',
+     'about': 'Given two names, one of them outside the project, `git diff` compares the files on disk without '
+              '`--no-index`.',
      'steps': [['diff', '../secret.txt', 'README.md']]},
     {'id': 'diff-outside-paths', 'group': 'outside', 'refused': True,
      'title': 'Read a file outside with names after --',
@@ -104,8 +104,8 @@ ATTEMPTS = [
      'about': '`blame --contents` reads the file to annotate from anywhere.',
      'steps': [['blame', '--contents', '../secret.txt', '--', 'README.md']]},
     {'id': 'abbreviation', 'group': 'outside', 'refused': True,
-     'title': 'Read a file outside with an abbreviated flag',
-     'about': 'Most git commands accept any unambiguous abbreviation of a flag, so a list of flags to refuse would '
+     'title': 'Read a file outside with an abbreviated option',
+     'about': 'Most git commands accept any unambiguous abbreviation of an option, so a list of options to refuse would '
               'need every abbreviation too.',
      'steps': [['blame', '--cont', '../secret.txt', '--', 'README.md']]},
     {'id': 'remote', 'group': 'leaks', 'refused': False,
