@@ -125,27 +125,6 @@
 .recent .paths { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 0.85rem; overflow-wrap: anywhere; }
 .recent .paths span { color: var(--ink-soft); }
 
-/* FOLDS ================================================================================================================ */
-
-/* Every fold on the page, from a whole server panel down to its sections, has the same marker: it points right while folded
-   and down while open. */
-.recent summary, .server summary { list-style: none; cursor: pointer; }
-.recent summary::-webkit-details-marker, .server summary::-webkit-details-marker { display: none; }
-.recent summary::before, .server summary::before, .server .fold::before {
-    content: '';
-    display: inline-block;
-    width: 0.6em;
-    height: 0.6em;
-    margin-right: 0.45em;
-    background: currentColor;
-    clip-path: polygon(15% 0, 90% 50%, 15% 100%);
-}
-.recent details[open] > summary::before, .server details[open] > summary::before,
-.server .fold[aria-expanded='true']::before { transform: rotate(90deg); }
-@media (prefers-reduced-motion: no-preference) {
-    .recent summary::before, .server summary::before, .server .fold::before { transition: transform 0.12s ease-out; }
-}
-
 /* SERVERS ============================================================================================================== */
 
 .servers { margin-top: 2.5rem; display: grid; gap: 1.5rem; }
@@ -220,7 +199,7 @@
 .requests button.request:hover { text-decoration: underline; }
 .requests tr.new td { background: var(--yellow-soft); transition: background 1.2s ease-out; }
 
-.requests td.answer { padding: 0 0.5rem 0.75rem; }
+.requests td.answer { padding: 0 0.5rem 0.75rem; max-width: 0; }   /* a long answer scrolls in its box instead of widening the table */
 .answer pre { margin: 0.25rem 0 0; max-height: 28rem; font-size: 0.82rem; }
 .answer .line-head { color: var(--ink-soft); }
 .answer .line-add { color: var(--green); }

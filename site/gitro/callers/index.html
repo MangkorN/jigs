@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Agents and other callers | jigs</title>
 <link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../run/run.css">
 <link rel="stylesheet" href="../gitro.css">
 <script src="../../data/docs.js"></script>
 <script src="../../assets/site.js"></script>
@@ -16,7 +17,7 @@
         <div>
             <h1 id="title">Agents and other callers</h1>
             <p class="job">A caller asks gitro by writing a file into a folder and reading the answer back. Below, an AI agent
-                does this, with the folder shown beside it.</p>
+                does this in a few scenarios, from everyday use to what gitro refuses.</p>
         </div>
         <dl>
             <dt>Answers</dt><dd id="recorded">real gitro output</dd>
@@ -25,27 +26,55 @@
         </dl>
     </section>
 
-    <section aria-labelledby="session-title">
-        <h2 id="session-title">One session, played back</h2>
-        <p>The agent runs where it can't see the repository, such as a sandbox or a container, and shares one folder with the
-            server. The conversation is scripted; gitro's answers are real, recorded from an example repository of family recipes.</p>
-        <div class="player" id="player">
-            <div class="player-controls">
-                <button type="button" class="primary" id="play">Play</button>
-                <button type="button" id="next">Next step</button>
-                <button type="button" class="quiet" id="restart">Start over</button>
-                <span class="progress" id="progress" aria-live="polite"></span>
-            </div>
-            <div class="pane conversation" id="conversation" aria-live="polite">
-                <h3>Conversation</h3>
-            </div>
-            <div class="pane folder">
-                <h3 id="folder-title">Request folder</h3>
-                <ul class="files" id="files" aria-label="Files in the request folder"></ul>
-                <h3>Server log</h3>
-                <pre class="server-log" id="server-log"></pre>
-            </div>
-        </div>
+    <section class="folds" aria-labelledby="scenarios-title">
+        <h2 id="scenarios-title">How it looks in use</h2>
+        <p>The agent runs where it can't see the repository, such as a sandbox or a container, and shares one folder with a gitro
+            server. Each scenario is a simulation: the conversations are scripted, and gitro's answers are real, recorded from an
+            example repository of family recipes.</p>
+
+        <details class="scenario" id="at-work" open>
+            <summary><span class="scenario-name">A server at work</span>
+                <span class="scenario-about">What the Run page shows while an agent looks around a repository</span></summary>
+            <p>An AI agent is reviewing a repository it can't open. Each row is a request it sent to gitro, listed the way the
+                Run page lists them. Click one to see the answer the agent got.</p>
+            <figure class="simulation">
+                <figcaption>Simulation</figcaption>
+                <div class="at-work"></div>
+            </figure>
+        </details>
+
+        <details class="scenario" id="review">
+            <summary><span class="scenario-name">Asking an agent about a repository</span>
+                <span class="scenario-about">You ask in plain words; the agent asks gitro, then answers you</span></summary>
+            <p>The everyday use: you ask the agent, and it picks the gitro requests it needs and sums up the answers.</p>
+            <figure class="simulation">
+                <figcaption>Simulation</figcaption>
+                <div class="player"></div>
+            </figure>
+        </details>
+
+        <details class="scenario" id="refusals">
+            <summary><span class="scenario-name">What it won't do</span>
+                <span class="scenario-about">Writing files, changing the repository, and reading outside it</span></summary>
+            <p>gitro answers questions about the repository and does nothing else. An agent can still save what it learns: it has
+                the answers, and can write them wherever it's allowed to write, just not through gitro.</p>
+            <figure class="simulation">
+                <figcaption>Simulation</figcaption>
+                <div class="player"></div>
+            </figure>
+        </details>
+
+        <details class="scenario" id="folder">
+            <summary><span class="scenario-name">Inside the request folder</span>
+                <span class="scenario-about">The files one request passes through, for writing your own caller</span></summary>
+            <p>One request, slowed down. The agent writes a file and the server answers with another. This server, like every
+                server the Run page starts, also keeps a copy of each answer in <code>kept/</code> for an hour.</p>
+            <figure class="simulation">
+                <figcaption>Simulation</figcaption>
+                <div class="player"></div>
+            </figure>
+        </details>
+
         <p class="notice" id="no-data" hidden>The recorded answers didn't load. They're in <code>site/data/gitro-demo.js</code>,
             which <code>make-gitro-demo.py</code> writes.</p>
     </section>

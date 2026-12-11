@@ -22,20 +22,24 @@ JIGS = os.path.dirname(os.path.dirname(HERE))
 GITRO = os.path.join(JIGS, 'bash', 'functions', 'gitro.sh')
 OUTPUT = os.path.join(HERE, 'gitro-demo.js')
 
-# What the demo's outside caller asks, in order: a reviewer finding their way around, then three requests gitro refuses.
+# What the Run page demo's outside caller asks, in order: a reviewer finding their way around, then three requests gitro
+# refuses.
 CALLER = [
     'status --short --branch',
     'log --oneline -8',
     'show --stat --oneline HEAD',
     'diff --stat',
     'grep -n -i sugar',
-    'branch -d main',
+    'branch -d vegan-pancakes',
     'diff --output=notes.txt',
     'diff ../../.ssh/id_ed25519 README.md',
 ]
 
 # The Run page's suggested requests, which the demo also answers.
 SUGGESTED = ['status --short --branch', 'log --oneline -10', 'diff --stat', 'diff --cached --stat', 'branch -vv']
+
+# Further requests the callers page's scenarios ask.
+SCENARIOS = ['diff']
 
 # Paths shown in the demo instead of the temporary ones.
 REPO = '~/Repos/recipes'
@@ -144,7 +148,7 @@ def main():
                 output = output.replace(form, REPO)
             return {'exit': result.returncode, 'response': '# gitro exit=%d: %s\n%s' % (result.returncode, request, output)}
 
-        answers = {request: gitro(request) for request in dict.fromkeys(CALLER + SUGGESTED)}
+        answers = {request: gitro(request) for request in dict.fromkeys(CALLER + SUGGESTED + SCENARIOS)}
         version = subprocess.run(['git', '--version'], stdout=subprocess.PIPE).stdout.decode().strip()
     finally:
         shutil.rmtree(root, ignore_errors=True)

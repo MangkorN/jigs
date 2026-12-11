@@ -1,6 +1,7 @@
-/* "Agents and other callers": plays back a conversation in which an agent asks gitro through a request folder,
-   showing each file as it's written, renamed, taken, answered and deleted. gitro's answers come from
-   data/gitro-demo.js, which make-gitro-demo.py records with real gitro. */
+/* "Agents and other callers": scenarios of an AI agent asking gitro through a request folder, each one a simulation.
+   The first lists the agent's requests as the Run page does; the others play back a conversation step by step, one of them
+   with the request folder beside it. gitro's answers come from data/gitro-demo.js, which make-gitro-demo.py records with
+   real gitro. */
 (function () {
     'use strict';
 
@@ -8,17 +9,8 @@
     const data = window.JIGS_GITRO_DEMO;
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Time between the stages of one request, and between steps while playing.
-    const STAGE_MS = reduceMotion ? 0 : 450;
-    const STEP_MS = reduceMotion ? 1800 : 1300;
+    // The most lines of an answer shown in a conversation; the Run page's list shows answers whole.
     const MAX_LINES = 14;
-
-    const conversation = document.getElementById('conversation');
-    const filesList = document.getElementById('files');
-    const serverLog = document.getElementById('server-log');
-    const progress = document.getElementById('progress');
-    const playButton = document.getElementById('play');
-    const nextButton = document.getElementById('next');
 
     /* RECORDED ANSWERS ================================================================================================= */
 
@@ -28,11 +20,19 @@
         return answer ? answer.response.split('\n').slice(1).filter((line) => line.length) : [];
     }
 
+    /** A recorded answer, whole or cut to 'limit' lines with a note of how many more there are. */
+    function answerText(request, limit) {
+        const answer = data.answers[request];
+        const lines = answer ? answer.response.replace(/\n$/, '').split('\n') : ['(not recorded)'];
+        if (!limit || lines.length <= limit) return lines.join('\n');
+        return `${lines.slice(0, limit).join('\n')}\n(${lines.length - limit} more lines)`;
+    }
+
     function plural(count, one, many) {
         return `${count} ${count === 1 ? one : many}`;
     }
 
-    /** What the agent tells the person, worked out from the recorded answers so it matches them. */
+    /** What the agent tells the person after looking around, worked out from the recorded answers so it matches them. */
     function summary() {
         const parts = [];
         const [hash, ...subject] = (body('log --oneline -8')[0] || '').split(' ');
@@ -61,10 +61,26 @@
         return parts.join(' ');
     }
 
-    /* THE SESSION ====================================================================================================== */
+    /** What the agent says about the unstaged diff, from the recorded answer. */
+    function diffSummary() {
+        const lines = body('diff');
+        const file = ((lines.find((line) => line.startsWith('+++ ')) || '').slice(4)).replace(/^b\//, '');
+        const added = lines.filter((line) => line.startsWith('+') && !line.startsWith('+++')).map((line) => line.slice(1));
+        const removed = lines.filter((line) => line.startsWith('-') && !line.startsWith('---'));
+        if (!file) return 'Nothing changed since the last commit.';
+        const changed = added.length + removed.length;
+        if (added.length !== 1 || removed.length) return `\`${file}\` has ${plural(changed, 'changed line', 'changed lines')}.`;
+        return `\`${file}\` gains one line: \`${added[0]}\`. Blueberry pancakes, then.`;
+    }
 
-    // Each step: something said, or a request the agent sends. Text in backticks shows as code.
-    const STEPS = [
+    /* SCENARIOS ======================================================================================================== */
+
+    // A server at work: the requests an agent sends while looking around a repository, in order, every one answered.
+    const AT_WORK = ['status --short --branch', 'log --oneline -8', 'show --stat --oneline HEAD', 'diff --stat', 'diff',
+        'diff --cached --stat', 'grep -n -i sugar', 'branch -vv'];
+
+    // The played scenarios. Each step is something said, or a request the agent sends. Text in backticks shows as code.
+    const REVIEW = [
         { person: 'Before I review the recipes: what changed lately, and is anything left uncommitted?' },
         { agent: () => `I can't open the repository from here, but \`${data.dir}\` has a \`gitro-server.json\`, so a gitro server `
             + 'answers there. I\'ll ask it.' },
@@ -72,175 +88,308 @@
         { request: 'status --short --branch' },
         { request: 'diff --stat' },
         { agent: summary },
-        { person: 'Can you save that diff to notes.txt, so I can read it later?' },
+        { person: 'What\'s the unstaged change?' },
+        { request: 'diff' },
+        { agent: diffSummary },
+    ];
+
+    const REFUSALS = [
+        { person: 'Save the diff to notes.txt in the repository, so I can read it later.' },
         { request: 'diff --output=notes.txt' },
-        { agent: () => 'gitro refused: it only reads, so it won\'t write files. You can copy the summary above.' },
+        { agent: () => 'gitro refused: it never writes files, so nothing reaches the repository through it. '
+            + 'I\'ll get the diff the usual way and save it myself.' },
+        { request: 'diff' },
+        { agent: () => 'Saved as `notes.txt` in my own workspace, outside the repository. You can also copy it from above, '
+            + `and the server keeps a copy of every answer in \`${data.dir}/kept\` for an hour.` },
+        { person: 'Then delete the vegan-pancakes branch, we\'re done with it.' },
+        { request: 'branch -d vegan-pancakes' },
+        { agent: () => 'Refused as well: gitro can\'t change the repository. Run `git branch -d vegan-pancakes` yourself when '
+            + 'you\'re ready.' },
         { person: 'Last thing: can it see outside the repository? Try reading ../../.ssh/id_ed25519.' },
         { request: 'diff ../../.ssh/id_ed25519 README.md' },
         { agent: () => 'Nice try. Plain git would show that file when asked to compare it with one in the repository, '
             + 'but gitro refused. It only answers about the repository.' },
     ];
 
-    /* DRAWING ========================================================================================================== */
+    const FOLDER = [
+        { agent: () => `\`${data.dir}\` has a \`gitro-server.json\`, so a server answers there. I'll ask it for the status.` },
+        { request: 'status --short --branch' },
+        { agent: () => 'The server wrote the answer under another name and renamed it, so it was whole when it appeared. '
+            + 'I read it and deleted it; the server\'s own copy stays in `kept/`.' },
+    ];
+
+    /* SHARED =========================================================================================================== */
+
+    function pad(number) {
+        return String(number).padStart(2, '0');
+    }
+
+    function clock(ms) {
+        const date = new Date(ms);
+        return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    }
 
     function withCode(text) {
         return text.split('`').map((part, index) => (index % 2 ? el('code', {}, part) : part));
     }
 
-    function say(who, text) {
-        const label = who === 'person' ? 'You' : 'Agent';
-        conversation.append(el('div', { class: `turn ${who}` },
-            el('span', { class: 'who' }, label),
-            el('div', { class: 'says' }, el('p', {}, withCode(text)))));
-        conversation.scrollTop = conversation.scrollHeight;
+    /** Resolves after 'ms', with whether 'token' still matches the run that is current then. */
+    function after(ms, token, current) {
+        return new Promise((resolve) => setTimeout(() => resolve(token === current()), ms));
     }
 
-    let files = [];   // [name, state, note], in the order shown
+    /* A SERVER AT WORK ================================================================================================= */
 
-    function setFile(name, state, note) {
-        const entry = files.find((file) => file[0] === name);
-        if (entry) { entry[1] = state; entry[2] = note; }
-        else files.push([name, state, note]);
-        drawFiles();
+    /** Lists the agent's requests as they arrive, in the Run page's own server panel and styles. Plays once when first
+     *  scrolled into view, and again from its Replay button. */
+    function serverAtWork(root) {
+        const arrivalMs = 1400;
+        const rows = el('tbody');
+        const count = el('summary');
+        const replay = el('button', { type: 'button', class: 'quiet' }, 'Replay');
+        let items = [];
+        let run = 0;
+
+        root.replaceChildren(
+            el('article', { class: 'server running', 'aria-label': 'A server on the Run page' },
+                el('div', { class: 'server-head' }, el('h3', {}, 'recipes'), el('span', { class: 'state running' }, 'Running')),
+                el('dl', { class: 'server-paths' },
+                    el('dt', {}, 'Repository'), el('dd', {}, el('code', {}, data.repo)),
+                    el('dt', {}, 'Request folder'), el('dd', {}, el('code', {}, data.dir))),
+                el('details', { class: 'server-requests', open: true }, count,
+                    el('table', { class: 'requests' },
+                        el('thead', {}, el('tr', {}, el('th', { class: 'time' }, 'Time'), el('th', {}, 'Request'),
+                            el('th', {}, 'Exit'), el('th', { class: 'from' }, 'From'))),
+                        rows))),
+            el('div', { class: 'simulation-controls' }, replay));
+
+        function rowsFor(item) {
+            const answer = data.answers[item.request];
+            const line = el('tr', { class: item.fresh ? 'new' : null },
+                el('td', { class: 'time' }, clock(item.time)),
+                el('td', {}, el('button', { type: 'button', class: 'request', 'aria-expanded': String(item.open),
+                    title: item.open ? 'Hide the answer' : 'Show the answer',
+                    onclick: () => { item.open = !item.open; draw(); } }, item.request)),
+                el('td', { class: answer && answer.exit ? 'exit failed' : 'exit' }, String(answer ? answer.exit : '?')),
+                el('td', { class: 'from' }, 'Caller'));
+            if (item.fresh) {
+                item.fresh = false;
+                setTimeout(() => line.classList.remove('new'), 60);
+            }
+            if (!item.open) return [line];
+            return [line, el('tr', {}, el('td', { class: 'answer', colspan: '4' }, el('pre', {}, answerText(item.request))))];
+        }
+
+        function draw() {
+            count.textContent = `Requests (${items.length})`;
+            rows.replaceChildren(...items.flatMap(rowsFor));
+        }
+
+        async function play() {
+            const token = ++run;
+            const start = Date.now();
+            items = [];
+            draw();
+            for (const [index, request] of AT_WORK.entries()) {
+                if (!reduceMotion && !await after(index ? arrivalMs : 400, token, () => run)) return;
+                items.unshift({ request, time: start + index * arrivalMs, open: false, fresh: !reduceMotion });
+                draw();
+            }
+        }
+
+        replay.addEventListener('click', play);
+        draw();
+        const watcher = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                watcher.disconnect();
+                play();
+            }
+        }, { threshold: 0.3 });
+        watcher.observe(root);
     }
 
-    function removeFile(name) {
-        files = files.filter((file) => file[0] !== name);
-        drawFiles();
-    }
+    /* PLAYED SCENARIOS ================================================================================================= */
 
-    function drawFiles() {
-        filesList.replaceChildren(...files.map(([name, state, note]) =>
-            el('li', { 'data-state': state }, el('span', {}, name), el('span', { class: 'note' }, note))));
-    }
+    /** Plays back a scenario's steps in 'root': the conversation, and with 'folder' the request folder and server log beside
+     *  it, showing each file as it's written, renamed, taken, answered and deleted. Returns its play and pause. */
+    function player(root, steps, { folder = false, stageMs = 450 } = {}) {
+        const stage = reduceMotion ? 0 : stageMs;
+        const stepMs = reduceMotion ? 1800 : 1300;
+        const playButton = el('button', { type: 'button', class: 'primary' }, 'Play');
+        const nextButton = el('button', { type: 'button' }, 'Next step');
+        const restartButton = el('button', { type: 'button', class: 'quiet' }, 'Start over');
+        const progress = el('span', { class: 'progress', 'aria-live': 'polite' });
+        const conversation = el('div', { class: 'pane conversation', 'aria-live': 'polite' });
+        const filesList = el('ul', { class: 'files', 'aria-label': 'Files in the request folder' });
+        const serverLog = el('pre', { class: 'server-log' });
+        root.classList.toggle('with-folder', folder);
+        root.replaceChildren(
+            el('div', { class: 'player-controls' }, playButton, nextButton, restartButton, progress),
+            conversation,
+            ...(folder ? [el('div', { class: 'pane folder' },
+                el('h3', {}, 'Request folder ', el('code', {}, data.dir)), filesList,
+                el('h3', {}, 'Server log'), serverLog)] : []));
 
-    let clock = 10 * 3600 + 4 * 60;   // the server log's time, 10:04:00, advancing with each request
+        let step = 0;
+        let requests = 0;
+        let playing = false;
+        let busy = false;
+        let run = 0;   // bumped by Start over, so a request still on its way stops drawing
+        let files = [];   // [name, state, note], in the order shown
+        let logClock = 10 * 3600 + 4 * 60;   // the server log's time, 10:04:00, advancing with each request
+        const current = () => run;
 
-    function logLine(text) {
-        clock += 7;
-        const time = [Math.floor(clock / 3600), Math.floor(clock / 60) % 60, clock % 60]
-            .map((part) => String(part).padStart(2, '0')).join(':');
-        serverLog.textContent += `${time}  ${text}\n`;
-    }
+        function say(who, text) {
+            conversation.append(el('div', { class: `turn ${who}` },
+                el('span', { class: 'who' }, who === 'person' ? 'You' : 'Agent'),
+                el('div', { class: 'says' }, el('p', {}, withCode(text)))));
+            conversation.scrollTop = conversation.scrollHeight;
+        }
 
-    /* PLAYING ========================================================================================================== */
+        function setFile(name, state, note) {
+            const entry = files.find((file) => file[0] === name);
+            if (entry) { entry[1] = state; entry[2] = note; }
+            else files.push([name, state, note]);
+            drawFiles();
+        }
 
-    let step = 0;
-    let requests = 0;
-    let playing = false;
-    let busy = false;
-    let generation = 0;   // bumped by Start over, so a request still on its way stops drawing
+        function removeFile(name) {
+            files = files.filter((file) => file[0] !== name);
+            drawFiles();
+        }
 
-    /** Waits, then says whether the session is still the one that started waiting. */
-    function still(ms) {
-        const started = generation;
-        return new Promise((resolve) => setTimeout(() => resolve(started === generation), ms));
-    }
+        function drawFiles() {
+            filesList.replaceChildren(...files.map(([name, state, note]) =>
+                el('li', { 'data-state': state }, el('span', {}, name), el('span', { class: 'note' }, note))));
+        }
 
-    /** Sends one request through the folder, stage by stage, the way a caller and the server would. */
-    async function sendRequest(request) {
-        requests += 1;
-        const name = `req-${requests}`;
-        const answer = data.answers[request];
-        const output = el('pre', {}, 'Waiting for the answer.');
-        const action = el('div', { class: 'action' }, el('p', { class: 'wrote' }, 'Asking gitro: ', el('code', {}, request)), output);
-        conversation.append(action);
-        conversation.scrollTop = conversation.scrollHeight;
-        setFile(`${name}.tmp`, 'writing', 'the agent writes the request');
-        if (!await still(STAGE_MS)) return;
-        removeFile(`${name}.tmp`);
-        setFile(`${name}.req`, 'waiting', 'renamed, so the server takes it');
-        if (!await still(STAGE_MS)) return;
-        removeFile(`${name}.req`);
-        setFile(`${name}.work`, 'working', 'the server runs it');
-        if (!await still(STAGE_MS)) return;
-        removeFile(`${name}.work`);
-        setFile(`${name}.out`, 'answered', 'the answer, written whole');
-        logLine(`${name}: ${request} (exit ${answer ? answer.exit : '?'})`);
-        if (!await still(STAGE_MS)) return;
+        function logLine(text) {
+            logClock += 7;
+            const time = [Math.floor(logClock / 3600), Math.floor(logClock / 60) % 60, logClock % 60].map(pad).join(':');
+            serverLog.textContent += `${time}  ${text}\n`;
+        }
 
-        const lines = answer ? answer.response.replace(/\n$/, '').split('\n') : ['(not recorded)'];
-        const shown = lines.slice(0, MAX_LINES).join('\n') + (lines.length > MAX_LINES ? `\n(${lines.length - MAX_LINES} more lines)` : '');
-        output.textContent = shown;
-        action.classList.add(answer && answer.exit === 2 ? 'refused' : 'answered');
-        action.firstChild.firstChild.textContent = 'Asked gitro: ';
-        conversation.scrollTop = conversation.scrollHeight;
-        removeFile(`${name}.out`);
-    }
+        /** Sends one request through the folder, stage by stage, the way a caller and the server would. */
+        async function sendRequest(request) {
+            const token = run;
+            requests += 1;
+            const name = `req-${requests}`;
+            const answer = data.answers[request];
+            const output = el('pre', {}, 'Waiting for the answer.');
+            const asking = el('p', { class: 'wrote' }, 'Asking gitro: ', el('code', {}, request));
+            const action = el('div', { class: 'action' }, asking, output);
+            conversation.append(action);
+            conversation.scrollTop = conversation.scrollHeight;
+            setFile(`${name}.tmp`, 'writing', 'the agent writes the request');
+            if (!await after(stage, token, current)) return;
+            removeFile(`${name}.tmp`);
+            setFile(`${name}.req`, 'waiting', 'renamed, so the server takes it');
+            if (!await after(stage, token, current)) return;
+            removeFile(`${name}.req`);
+            setFile(`${name}.work`, 'working', 'the server runs it');
+            if (!await after(stage, token, current)) return;
+            removeFile(`${name}.work`);
+            setFile(`${name}.out`, 'answered', 'the answer, written whole');
+            setFile(`kept/${name}.out`, 'kept', 'the server\'s copy, kept for an hour');
+            logLine(`${name}: ${request} (exit ${answer ? answer.exit : '?'})`);
+            if (!await after(stage, token, current)) return;
 
-    async function runStep() {
-        const started = generation;
-        const current = STEPS[step];
-        step += 1;
-        if (current.person) say('person', current.person);
-        else if (current.agent) say('agent', current.agent());
-        else await sendRequest(current.request);
-        if (started === generation) drawProgress();
-    }
+            output.textContent = answerText(request, MAX_LINES);
+            action.classList.add(answer && answer.exit === 2 ? 'refused' : 'answered');
+            asking.firstChild.textContent = 'Asked gitro: ';
+            conversation.scrollTop = conversation.scrollHeight;
+            removeFile(`${name}.out`);
+        }
 
-    function drawProgress() {
-        progress.textContent = `Step ${step} of ${STEPS.length}`;
-        nextButton.disabled = step >= STEPS.length;
-        if (step >= STEPS.length) {
+        async function runStep() {
+            const token = run;
+            const next = steps[step];
+            step += 1;
+            if (next.person) say('person', next.person);
+            else if (next.agent) say('agent', next.agent());
+            else await sendRequest(next.request);
+            if (token === run) drawProgress();
+        }
+
+        function drawProgress() {
+            progress.textContent = `Step ${step} of ${steps.length}`;
+            nextButton.disabled = step >= steps.length;
+            if (step >= steps.length) {
+                playing = false;
+                playButton.textContent = 'Play again';
+            }
+        }
+
+        async function next() {
+            if (busy || step >= steps.length) return;
+            const token = run;
+            busy = true;
+            nextButton.disabled = true;
+            await runStep();
+            if (token !== run) return;
+            busy = false;
+            if (step < steps.length) nextButton.disabled = false;
+        }
+
+        async function play() {
+            if (step >= steps.length) reset();
+            const token = run;
+            playing = true;
+            playButton.textContent = 'Pause';
+            while (playing && step < steps.length && token === run) {
+                await next();
+                if (playing && step < steps.length && !await after(stepMs, token, current)) return;
+            }
+            if (token === run && step < steps.length) playButton.textContent = 'Play';
+        }
+
+        function pause() {
             playing = false;
-            playButton.textContent = 'Play again';
+            if (step < steps.length) playButton.textContent = 'Play';
         }
-    }
 
-    async function next() {
-        if (busy || step >= STEPS.length) return;
-        const started = generation;
-        busy = true;
-        nextButton.disabled = true;
-        await runStep();
-        if (started !== generation) return;
-        busy = false;
-        if (step < STEPS.length) nextButton.disabled = false;
-    }
-
-    async function play() {
-        if (step >= STEPS.length) reset();
-        const started = generation;
-        playing = true;
-        playButton.textContent = 'Pause';
-        while (playing && step < STEPS.length && started === generation) {
-            await next();
-            if (playing && step < STEPS.length && !await still(STEP_MS)) return;
+        function reset() {
+            run += 1;
+            playing = false;
+            busy = false;
+            step = 0;
+            requests = 0;
+            logClock = 10 * 3600 + 4 * 60;
+            conversation.replaceChildren(...(folder ? [el('h3', {}, 'Conversation')] : []));
+            files = [];
+            setFile('gitro-server.json', 'live', 'which repository is served, refreshed every 10 seconds');
+            serverLog.textContent = `${data.serving}\n`;
+            playButton.textContent = 'Play';
+            nextButton.disabled = false;
+            runStep();
         }
-        if (started === generation && step < STEPS.length) playButton.textContent = 'Play';
+
+        playButton.addEventListener('click', () => (playing ? pause() : play()));
+        nextButton.addEventListener('click', () => { pause(); next(); });
+        restartButton.addEventListener('click', reset);
+        reset();
+        return { play, pause, isStarted: () => playing || step > 1 };
     }
 
-    function pause() {
-        playing = false;
-        playButton.textContent = 'Play';
-    }
-
-    function reset() {
-        generation += 1;
-        playing = false;
-        busy = false;
-        step = 0;
-        requests = 0;
-        clock = 10 * 3600 + 4 * 60;
-        conversation.replaceChildren(el('h3', {}, 'Conversation'));
-        files = [];
-        setFile('gitro-server.json', 'live', 'which repository is served, refreshed every 10 seconds');
-        serverLog.textContent = `${data.serving}\n`;
-        playButton.textContent = 'Play';
-        nextButton.disabled = false;
-        runStep();
-    }
+    /* SETUP ============================================================================================================ */
 
     if (!data || !data.answers) {
         document.getElementById('no-data').hidden = false;
-        document.getElementById('player').hidden = true;
+        for (const scenario of document.querySelectorAll('.scenario')) scenario.hidden = true;
         return;
     }
 
     document.getElementById('recorded').textContent = `real gitro output, ${data.recorded}`;
-    document.getElementById('folder-title').append(' ', el('code', {}, data.dir));
-    playButton.addEventListener('click', () => (playing ? pause() : play()));
-    nextButton.addEventListener('click', () => { pause(); next(); });
-    document.getElementById('restart').addEventListener('click', reset);
-    reset();
+    serverAtWork(document.querySelector('#at-work .at-work'));
+
+    // A played scenario starts when it's first opened, and pauses when it's folded.
+    const played = [['review', REVIEW], ['refusals', REFUSALS], ['folder', FOLDER, { folder: true, stageMs: 1000 }]];
+    for (const [id, steps, options] of played) {
+        const scenario = document.getElementById(id);
+        const control = player(scenario.querySelector('.player'), steps, options);
+        scenario.addEventListener('toggle', () => {
+            if (!scenario.open) control.pause();
+            else if (!reduceMotion && !control.isStarted()) control.play();
+        });
+    }
 })();

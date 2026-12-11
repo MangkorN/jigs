@@ -277,3 +277,23 @@ input[type='text']:focus-visible { outline-offset: 0; }
 .state.running::before { background: var(--green); }
 .state.exited::before { background: var(--red); }
 .state.attention::before { background: var(--yellow); }
+
+/* FOLDS ================================================================================================================ */
+
+/* Every fold on the site has the same marker: a summary inside .folds, or a button with the class fold and aria-expanded.
+   It points right while folded and down while open. */
+.folds summary { list-style: none; cursor: pointer; }
+.folds summary::-webkit-details-marker { display: none; }
+.folds summary::before, button.fold::before {
+    content: '';
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-right: 0.45em;
+    background: currentColor;
+    clip-path: polygon(15% 0, 90% 50%, 15% 100%);
+}
+.folds details[open] > summary::before, button.fold[aria-expanded='true']::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) {
+    .folds summary::before, button.fold::before { transition: transform 0.12s ease-out; }
+}
